@@ -19,8 +19,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // Browser extensions (dark mode, translators) add classes to <html> before hydration.
   return (
-    <html lang="vi" className={`${display.variable} ${body.variable} h-full antialiased`}>
+    <html lang="vi" suppressHydrationWarning className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
