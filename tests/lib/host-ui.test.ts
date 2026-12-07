@@ -34,23 +34,36 @@ describe('hostErrorMessage', () => {
 
 describe('moveVegAction (drag & drop on the track)', () => {
   const prices = { tomato: 1, carrot: 2, cabbage: 3, corn: 4, eggplant: 5 }
+  const room = (status: 'setup' | 'playing' | 'finished') => ({ status, prices, crash_to: 0 as const })
 
   it('does nothing during setup: every game starts at price 0', () => {
-    expect(moveVegAction({ status: 'setup', prices }, 'corn', 0)).toBeNull()
+    expect(moveVegAction(room('setup'), 'corn', 0)).toBeNull()
   })
 
-  it('is a manual edit while playing or finished', () => {
-    for (const status of ['playing', 'finished'] as const) {
-      expect(moveVegAction({ status, prices }, 'tomato', 5)).toEqual({
-        type: 'manual',
-        prices: { ...prices, tomato: 5 },
-      })
-    }
+  it('while playing, stages the +1 steps of the round (confirmed with the round)', () => {
+    expect(moveVegAction(room('playing'), 'tomato', 4)).toEqual({ kind: 'stage', id: 'tomato', steps: 3 })
+    // lower = through the crash: 4 → 5 → 0 → 1
+    expect(moveVegAction(room('playing'), 'corn', 1)).toEqual({ kind: 'stage', id: 'corn', steps: 3 })
+    // back to its price: un-stage
+    expect(moveVegAction(room('playing'), 'carrot', 2)).toEqual({ kind: 'stage', id: 'carrot', steps: 0 })
   })
 
-  it('returns null for the same level or a level off the track', () => {
-    expect(moveVegAction({ status: 'playing', prices }, 'carrot', 2)).toBeNull()
-    expect(moveVegAction({ status: 'playing', prices }, 'carrot', 6)).toBeNull()
-    expect(moveVegAction({ status: 'playing', prices }, 'carrot', -1)).toBeNull()
+  it('while playing, a target below the crash price is unreachable', () => {
+    expect(moveVegAction({ ...room('playing'), crash_to: 1 }, 'corn', 0)).toEqual({
+      kind: 'unreachable',
+    })
+  })
+
+  it('after the game, is a manual edit', () => {
+    expect(moveVegAction(room('finished'), 'tomato', 5)).toEqual({
+      kind: 'action',
+      action: { type: 'manual', prices: { ...prices, tomato: 5 } },
+    })
+    expect(moveVegAction(room('finished'), 'carrot', 2)).toBeNull()
+  })
+
+  it('returns null for a level off the track', () => {
+    expect(moveVegAction(room('playing'), 'carrot', 6)).toBeNull()
+    expect(moveVegAction(room('playing'), 'carrot', -1)).toBeNull()
   })
 })

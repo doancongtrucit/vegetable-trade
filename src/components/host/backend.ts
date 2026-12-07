@@ -1,5 +1,4 @@
 import type { HostAction } from '@/server/room-service'
-import type { PlayerRow } from '@/server/store'
 
 /**
  * What the host controls need from the outside world. The real board wires this to
@@ -16,6 +15,4 @@ export interface HostBackend {
   dropHost(): void
   /** The room PIN if this device created the room, else null. */
   getPin(): string | null
-  /** Join as a player from the tablet ("Tôi cũng chơi"); defaults to the real api. */
-  join?: (name: string) => Promise<PlayerRow>
 }

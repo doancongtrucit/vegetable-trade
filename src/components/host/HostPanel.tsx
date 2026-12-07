@@ -1,10 +1,11 @@
 'use client'
 
-import { JoinForm } from '@/components/player/JoinForm'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Dialog } from '@/components/ui/Dialog'
 import { BTN_WOOD } from '@/components/ui/styles'
 import { Toast } from '@/components/ui/Toast'
+import type { Dispatch } from 'react'
+import type { VegRecord } from '@/game/vegetables'
+import type { PadAction } from '@/lib/increment-pad'
 import type { PlayerRow, RoomRow } from '@/server/store'
 import type { HostBackend } from './backend'
 import { ClaimHostDialog } from './ClaimHostDialog'
@@ -18,19 +19,28 @@ import { StartDialog } from './StartDialog'
 import type { HostRunner } from './use-host-runner'
 
 interface Props {
-  code: string
   room: RoomRow
   players: PlayerRow[]
   backend: HostBackend
   /** Shared with the board so drag & drop on the price track uses the same queue and toasts. */
   runner: HostRunner
+  /** The round being entered (owned by HostBoard: drag & drop on the track sets it too). */
+  increments: VegRecord
+  dispatchIncrements: Dispatch<PadAction>
 }
 
 /**
  * Host controls under the price board. Only a device holding the host token sees them;
  * others get a small "Nhận quyền Host" button. Board updates arrive via realtime.
  */
-export function HostPanel({ code, room, players, backend, runner }: Props) {
+export function HostPanel({
+  room,
+  players,
+  backend,
+  runner,
+  increments,
+  dispatchIncrements,
+}: Props) {
   const { run, pending, toast, showToast, dialog, setDialog } = runner
   const close = () => setDialog(null)
 
@@ -77,6 +87,9 @@ export function HostPanel({ code, room, players, backend, runner }: Props) {
           prices={room.prices}
           crashTo={room.crash_to}
           version={room.version}
+          round={room.round + 1}
+          inc={increments}
+          dispatch={dispatchIncrements}
           pending={pending}
           onConfirm={(increments, expectedVersion) =>
             run({ type: 'confirmRound', increments, expectedVersion })
@@ -118,18 +131,6 @@ export function HostPanel({ code, room, players, backend, runner }: Props) {
             if ((await run({ type: 'newGame' })) === null) close()
           }}
         />
-      )}
-      {dialog === 'join' && (
-        <Dialog title="Tôi cũng chơi" onClose={close} width="max-w-sm">
-          <JoinForm
-            code={code}
-            join={backend.join}
-            onJoined={(p) => {
-              close()
-              showToast(`Đã thêm ${p.name}`)
-            }}
-          />
-        </Dialog>
       )}
       <Toast msg={toast} />
     </section>

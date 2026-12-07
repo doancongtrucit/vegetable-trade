@@ -75,7 +75,7 @@ Tên 5 loại rau, màu và biểu tượng nằm trong **một file cấu hình
 - **Tham gia**: mở link `/r/<code>` hoặc quét **QR** hiện trên bảng giá. Ai vào cũng thấy bảng giá + bảng xếp hạng.
 - **Người chơi**: nhập tên → tạo bản ghi player + **player token** lưu `localStorage`, dùng để sửa số thẻ của chính mình. Reload vẫn nhận lại đúng người chơi.
 - Không giới hạn người xem; người chơi có điểm: tối đa 6 (cảnh báo mềm nếu vượt, không chặn).
-- Host cũng là người chơi: Host có thể nhập điểm của mình trên điện thoại riêng hoặc ngay trên tablet (tablet có nút "Tôi cũng chơi").
+- Host cũng là người chơi: Host nhập điểm của mình trên điện thoại riêng (nút "Tôi cũng chơi" trên tablet đã bỏ), hoặc Host thêm tên mình trong "Người chơi".
 
 ### 6.2 Dữ liệu (Supabase Postgres)
 - `rooms`: `id`, `code` (unique), `host_token_hash`, `status` (`setup` | `playing` | `finished`), `round` (0–6), `prices` (jsonb, 5 số), `crash_to`, `created_at`, `updated_at`.

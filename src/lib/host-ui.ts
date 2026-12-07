@@ -2,6 +2,7 @@ import { MAX_PRICE } from '@/game/engine'
 import type { VegId } from '@/game/vegetables'
 import type { HostAction } from '@/server/room-service'
 import type { RoomRow } from '@/server/store'
+import { stepsTo } from './increment-pad'
 
 /** Mirrors the server limits in room-service.ts (not importable on the client). */
 export const MAX_NAME = 20
@@ -13,19 +14,33 @@ export const MSG_STALE = 'Giá vừa được cập nhật, kiểm tra lại'
 export const MSG_NOTHING_TO_UNDO = 'Không còn gì để hoàn tác'
 export const MSG_LOST_HOST = 'Bạn đã mất quyền Host'
 
+/** What dropping a vegetable on a price row does. */
+export type DragMove =
+  /** Playing: set this vegetable's +1 steps for the round; sent with "Xác nhận vòng". */
+  | { kind: 'stage'; id: VegId; steps: number }
+  /** Finished: an immediate manual (undoable) price edit. */
+  | { kind: 'action'; action: HostAction }
+  /** Playing: the row is below the crash price, no number of +1 steps reaches it. */
+  | { kind: 'unreachable' }
+
 /**
- * Drag & drop on the price track: a manual (undoable) price edit during or after the game.
- * Null when nothing changes, and in setup (every game starts at price 0).
+ * Drag & drop on the price track. While playing it stages the round (prices only rise, so a
+ * lower row means crashing first); after the game it is a manual edit. Null when nothing
+ * changes, and in setup (every game starts at price 0).
  */
 export function moveVegAction(
-  room: Pick<RoomRow, 'status' | 'prices'>,
+  room: Pick<RoomRow, 'status' | 'prices' | 'crash_to'>,
   id: VegId,
   level: number,
-): HostAction | null {
+): DragMove | null {
   if (room.status === 'setup') return null
   if (!Number.isInteger(level) || level < 0 || level > MAX_PRICE) return null
+  if (room.status === 'playing') {
+    const steps = stepsTo(room.prices[id], level, room.crash_to)
+    return steps === null ? { kind: 'unreachable' } : { kind: 'stage', id, steps }
+  }
   if (room.prices[id] === level) return null
-  return { type: 'manual', prices: { ...room.prices, [id]: level } }
+  return { kind: 'action', action: { type: 'manual', prices: { ...room.prices, [id]: level } } }
 }
 
 /** Stepper arithmetic clamped to [min, max]. */

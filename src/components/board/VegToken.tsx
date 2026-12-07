@@ -25,6 +25,8 @@ interface Props {
   size: number | string
   /** Crowded row: only the move chip beside the icon (the icon keeps its accessible name). */
   compact?: boolean
+  /** Host's round entry put it here, not confirmed yet: dashed outline. */
+  staged?: boolean
   /** Today's move against the reference price (null before the game). */
   move?: PriceMove | null
   /** Host only: the token can be dragged to another price row. */
@@ -46,6 +48,7 @@ export function VegToken({
   reduced,
   size,
   compact = false,
+  staged = false,
   move = null,
   draggable = false,
   onDragMove,
@@ -72,6 +75,9 @@ export function VegToken({
         key={crashed && !reduced ? `crash-${crashKey}` : 'still'}
         animate={crashed && !reduced ? SHAKE : { x: 0, rotate: 0 }}
         transition={SHAKE_TRANSITION}
+        className={
+          staged ? 'rounded-[28%] outline-[3px] outline-offset-2 outline-amber-500 outline-dashed' : ''
+        }
       >
         <VegIcon id={id} size={size} />
       </motion.div>

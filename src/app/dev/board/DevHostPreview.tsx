@@ -69,13 +69,6 @@ export function DevHostPreview() {
       },
       dropHost: () => setIsHost(false),
       getPin: () => PIN,
-      join: async (name) => {
-        await wait()
-        const cur = latest.current // players join without host rights
-        const next = fakeHostAction({ ...cur, hostValid: true }, { type: 'addPlayer', name })
-        commit({ ...next, hostValid: cur.hostValid })
-        return next.players[next.players.length - 1]
-      },
     }
   }, [isHost])
 

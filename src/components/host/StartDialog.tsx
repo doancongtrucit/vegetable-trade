@@ -19,7 +19,10 @@ interface Props {
 const ARROW =
   'flex size-10 items-center justify-center rounded-full border-2 border-paper-edge bg-white text-lg font-extrabold active:scale-90 disabled:opacity-30'
 
-/** Asked at every start: number of rounds (one per player by default) and who goes first. */
+/**
+ * Asked at every start: the number of players (one round each, so it is the number of rounds)
+ * and who goes first.
+ */
 export function StartDialog({ players, pending, run, onClose }: Props) {
   const [rounds, setRounds] = useState(defaultRounds(players.length))
   const [order, setOrder] = useState(players.map((p) => p.id))
@@ -29,7 +32,6 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
     ...order.filter((id) => byId.has(id)),
     ...players.map((p) => p.id).filter((id) => !order.includes(id)),
   ]
-  const suggested = defaultRounds(players.length)
 
   /** Rounds this player leads (1-based), e.g. "1, 5". */
   const leads = (i: number) =>
@@ -47,26 +49,16 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
 
       <section className="mb-5 flex items-center gap-3 rounded-xl bg-white/60 px-3 py-2">
         <div className="flex-1">
-          <h3 className="text-xl font-bold">Số vòng chơi</h3>
+          <h3 className="text-xl font-bold">Số người chơi</h3>
           <p className="text-sm text-ink-soft">
-            Mỗi người đi trước một vòng
-            {players.length > 0 && ` · ${players.length} người chơi`}
+            Mỗi người đi trước một vòng · <b className="text-ink">{rounds} vòng</b>
           </p>
-          {rounds !== suggested && players.length > 0 && (
-            <button
-              type="button"
-              className="text-sm font-bold text-green-800 underline"
-              onClick={() => setRounds(suggested)}
-            >
-              Đặt bằng số người ({suggested})
-            </button>
-          )}
         </div>
         <Stepper
           value={rounds}
           min={MIN_ROUNDS}
           max={MAX_ROUNDS}
-          label="số vòng"
+          label="số người chơi"
           onChange={setRounds}
         />
       </section>

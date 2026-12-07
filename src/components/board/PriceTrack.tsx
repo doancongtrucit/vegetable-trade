@@ -16,6 +16,8 @@ const BANNER_TRANSITION = { duration: 1.2, times: [0, 0.15, 0.82, 1] }
 
 interface Props {
   prices: VegRecord
+  /** Vegetables whose shown price is the host's not yet confirmed round (drag or pad). */
+  staged?: VegId[]
   crashed: VegId[]
   /** Identifies the room update that produced `crashed` (e.g. room.version). */
   crashKey: number
@@ -28,11 +30,15 @@ interface Props {
   moveDisabled?: boolean
 }
 
-/** Optimistic drop: shown until the room changes version (or the action fails). */
+/**
+ * Optimistic drop: shown until the room changes version or the shown prices change (a staged
+ * round already includes the drop), or the action fails.
+ */
 interface Drop {
   id: VegId
   level: number
   version: number
+  basis: VegRecord
 }
 
 /** Rows are size containers, so numerals and tokens scale to the height left for the track. */
@@ -45,6 +51,7 @@ const COMPACT_AT = 4
 /** The 0–5 price ladder: six cream paper cards with each vegetable's token on its level. */
 export function PriceTrack({
   prices,
+  staged = [],
   crashed,
   crashKey,
   reduced,
@@ -57,8 +64,11 @@ export function PriceTrack({
   const [hoverLevel, setHoverLevel] = useState<number | null>(null)
   const [drop, setDrop] = useState<Drop | null>(null)
 
-  // The optimistic drop only applies to the room version it was made on (crashKey = version).
-  const shown = drop && drop.version === crashKey ? { ...prices, [drop.id]: drop.level } : prices
+  // The optimistic drop only applies to the prices it was made on (crashKey = room version).
+  const shown =
+    drop && drop.version === crashKey && drop.basis === prices
+      ? { ...prices, [drop.id]: drop.level }
+      : prices
   const canDrag = Boolean(onMoveVeg) && !moveDisabled
 
   /** Price row under a client-space point (by height only, so a sloppy drop still lands). */
@@ -84,7 +94,7 @@ export function PriceTrack({
     setDragging(null)
     setHoverLevel(null)
     if (level === null || level === shown[id] || !onMoveVeg) return
-    setDrop({ id, level, version: crashKey })
+    setDrop({ id, level, version: crashKey, basis: prices })
     if ((await onMoveVeg(id, level)) !== null) setDrop(null)
   }
 
@@ -133,6 +143,7 @@ export function PriceTrack({
                     reduced={reduced}
                     size={TOKEN_SIZE}
                     compact={here.length >= COMPACT_AT}
+                    staged={staged.includes(id)}
                     move={priceMove(reference, shown, id)}
                     draggable={canDrag}
                     onDragMove={(p) => onDragMove(id, p)}

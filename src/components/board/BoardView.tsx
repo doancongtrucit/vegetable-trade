@@ -3,7 +3,7 @@
 import { useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Leaderboard } from '@/components/Leaderboard'
-import type { VegId } from '@/game/vegetables'
+import type { VegId, VegRecord } from '@/game/vegetables'
 import { priceSeries, referencePrices } from '@/lib/market'
 import { crashedVegs } from '@/lib/price-diff'
 import { roundSlots } from '@/lib/turns'
@@ -28,6 +28,8 @@ export interface BoardViewProps {
   /** Host only: drag a vegetable to another price row. Resolves to null on success. */
   onMoveVeg?: (id: VegId, level: number) => Promise<string | null>
   moveDisabled?: boolean
+  /** Host only: the round being entered (prices it would give, and which vegetables moved). */
+  staged?: { prices: VegRecord; ids: VegId[] } | null
 }
 
 function FullScreenMessage({ title, status }: { title: string; status?: RoomStatus }) {
@@ -51,6 +53,7 @@ export function BoardView({
   children,
   onMoveVeg,
   moveDisabled,
+  staged,
 }: BoardViewProps) {
   const reduced = useReducedMotion() ?? false
 
@@ -89,7 +92,8 @@ export function BoardView({
       <div className="flex min-h-0 flex-1 gap-4">
         <div className="min-h-0 min-w-0 flex-1">
           <PriceTrack
-            prices={room.prices}
+            prices={staged?.prices ?? room.prices}
+            staged={staged?.ids}
             crashed={crashed}
             crashKey={room.version}
             reduced={reduced}

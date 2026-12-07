@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_INCREMENT } from '@/game/engine'
 import { zeroRecord } from '@/game/vegetables'
-import { hasIncrements, padReducer, previewRound } from '@/lib/increment-pad'
+import { hasIncrements, padReducer, previewRound, stepsTo } from '@/lib/increment-pad'
 
 describe('padReducer', () => {
   it('adds one per tap', () => {
@@ -34,6 +34,34 @@ describe('padReducer', () => {
     const s = zeroRecord()
     padReducer(s, { type: 'add', id: 'tomato' })
     expect(s.tomato).toBe(0)
+  })
+
+  it('set replaces one vegetable (drag on the track), clamped to 0..MAX_INCREMENT', () => {
+    let s = padReducer(zeroRecord(), { type: 'set', id: 'corn', value: 3 })
+    expect(s.corn).toBe(3)
+    s = padReducer(s, { type: 'set', id: 'corn', value: 0 })
+    expect(s.corn).toBe(0)
+    expect(padReducer(s, { type: 'set', id: 'corn', value: 99 }).corn).toBe(MAX_INCREMENT)
+  })
+})
+
+describe('stepsTo', () => {
+  it('counts +1 steps straight up', () => {
+    expect(stepsTo(1, 4, 0)).toBe(3)
+    expect(stepsTo(2, 2, 0)).toBe(0)
+  })
+
+  it('a lower target goes through the crash at the ceiling', () => {
+    // 4 → 5 → crash to 0 → 1 → 2
+    expect(stepsTo(4, 2, 0)).toBe(4)
+    expect(previewRound({ ...zeroRecord(), tomato: 4 }, { ...zeroRecord(), tomato: 4 }, 0).tomato)
+      .toEqual({ from: 4, to: 2, crashes: 1 })
+    // 3 → 4 → 5 → crash to 1
+    expect(stepsTo(3, 1, 1)).toBe(3)
+  })
+
+  it('is null when the target cannot be reached (below the crash price)', () => {
+    expect(stepsTo(3, 0, 1)).toBeNull()
   })
 })
 

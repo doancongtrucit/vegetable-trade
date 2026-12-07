@@ -1,7 +1,7 @@
 import { BTN_WOOD } from '@/components/ui/styles'
 import type { RoomRow } from '@/server/store'
 
-export type HostDialogKind = 'start' | 'manual' | 'players' | 'settings' | 'newGame' | 'join'
+export type HostDialogKind = 'start' | 'manual' | 'players' | 'settings' | 'newGame'
 
 interface Props {
   status: RoomRow['status']
@@ -40,9 +40,6 @@ export function HostToolbar({ status, playerCount, pending, onUndo, onOpen }: Pr
           Ván mới
         </button>
       )}
-      <button type="button" className={`${BTN_WOOD} ml-auto`} onClick={() => onOpen('join')}>
-        Tôi cũng chơi
-      </button>
     </div>
   )
 }

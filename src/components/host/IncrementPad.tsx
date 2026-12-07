@@ -1,16 +1,21 @@
 'use client'
 
-import { useReducer, useRef } from 'react'
+import { type Dispatch, useRef } from 'react'
 import { VegIcon } from '@/components/VegIcon'
 import { BTN_PRIMARY } from '@/components/ui/styles'
 import { MAX_INCREMENT, type CrashTo } from '@/game/engine'
-import { VEG_IDS, VEGETABLES, zeroRecord, type VegRecord } from '@/game/vegetables'
-import { hasIncrements, padReducer, previewRound } from '@/lib/increment-pad'
+import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
+import { hasIncrements, type PadAction, previewRound } from '@/lib/increment-pad'
 
 interface Props {
   prices: VegRecord
   crashTo: CrashTo
   version: number
+  /** 1-based number of the round being entered. */
+  round: number
+  /** The round being entered; dragging on the track sets it too. */
+  inc: VegRecord
+  dispatch: Dispatch<PadAction>
   pending: boolean
   /** Resolves to null on success or an error code. */
   onConfirm: (increments: VegRecord, expectedVersion: number) => Promise<string | null>
@@ -18,9 +23,20 @@ interface Props {
 
 const RESET_ON = new Set([null, 'CONFLICT', 'WRONG_STATUS'])
 
-/** Tap each sold vegetable once per card; preview the new prices; confirm the round. */
-export function IncrementPad({ prices, crashTo, version, pending, onConfirm }: Props) {
-  const [inc, dispatch] = useReducer(padReducer, undefined, zeroRecord)
+/**
+ * Tap each sold vegetable once per card (or drag it on the track); preview the new prices;
+ * confirm the round.
+ */
+export function IncrementPad({
+  prices,
+  crashTo,
+  version,
+  round,
+  inc,
+  dispatch,
+  pending,
+  onConfirm,
+}: Props) {
   const sending = useRef(false) // blocks a double tap before `pending` re-renders
   const preview = previewRound(prices, inc, crashTo)
 
@@ -95,7 +111,7 @@ export function IncrementPad({ prices, crashTo, version, pending, onConfirm }: P
         disabled={pending || !hasIncrements(inc)}
         onClick={() => void confirm()}
       >
-        {pending ? 'Đang gửi…' : 'Xác nhận vòng'}
+        {pending ? 'Đang gửi…' : `Xác nhận vòng ${round}`}
       </button>
     </div>
   )
