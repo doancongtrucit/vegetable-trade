@@ -18,9 +18,14 @@ create table if not exists rooms (
   round int not null default 0,
   prices jsonb not null,
   crash_to int not null default 0 check (crash_to in (0, 1)),
+  -- crashes of the round that produced this state (null after any other write)
+  last_crashes jsonb,
   version int not null default 0,
   updated_at timestamptz not null default now()
 );
+alter table rooms add column if not exists last_crashes jsonb;
+alter table rooms drop constraint if exists rooms_round_range;
+alter table rooms add constraint rooms_round_range check (round between 0 and 6);
 
 create table if not exists room_secrets (
   room_id uuid primary key references rooms (id) on delete cascade,
@@ -77,8 +82,13 @@ create policy "rooms are public" on rooms for select using (true);
 drop policy if exists "players are public" on players;
 create policy "players are public" on players for select using (true);
 
--- Realtime: deletes on players must carry room_id for filtering.
-alter table players replica identity full;
+-- Explicit table grants (do not rely on project defaults). RLS still limits anon to SELECT.
+grant select on rooms, players to anon, authenticated;
+grant all on rooms, room_secrets, room_events, players, player_secrets to service_role;
+grant usage, select on sequence room_events_seq_seq to service_role;
+
+-- Realtime: with RLS on, DELETE events carry only the primary key in `old`, so the client
+-- removes deleted players by id (no replica identity full needed).
 
 do $$
 begin
@@ -114,6 +124,10 @@ begin
     round = coalesce((p_patch ->> 'round')::int, round),
     prices = coalesce(p_patch -> 'prices', prices),
     crash_to = coalesce((p_patch ->> 'crash_to')::int, crash_to),
+    last_crashes = case
+      when not (p_patch ? 'last_crashes') then last_crashes
+      when jsonb_typeof(p_patch -> 'last_crashes') = 'object' then p_patch -> 'last_crashes'
+    end,
     version = version + 1
   where id = p_room_id and version = p_expected_version;
   get diagnostics n = row_count;
@@ -156,6 +170,10 @@ begin
     round = coalesce((p_patch ->> 'round')::int, round),
     prices = coalesce(p_patch -> 'prices', prices),
     crash_to = coalesce((p_patch ->> 'crash_to')::int, crash_to),
+    last_crashes = case
+      when not (p_patch ? 'last_crashes') then last_crashes
+      when jsonb_typeof(p_patch -> 'last_crashes') = 'object' then p_patch -> 'last_crashes'
+    end,
     version = version + 1
   where id = p_room_id and version = p_expected_version;
   get diagnostics n = row_count;
@@ -168,8 +186,41 @@ begin
 end;
 $$;
 
+-- Atomic new game: version-checked reset of the room, its events and all player counts.
+create or replace function room_new_game(
+  p_room_id uuid,
+  p_expected_version int,
+  p_prices jsonb
+) returns boolean
+language plpgsql
+set search_path = public as $$
+declare
+  n int;
+begin
+  update rooms set
+    status = 'setup',
+    round = 0,
+    prices = p_prices,
+    last_crashes = null,
+    version = version + 1
+  where id = p_room_id and version = p_expected_version;
+  get diagnostics n = row_count;
+  if n = 0 then
+    return false;
+  end if;
+
+  delete from room_events where room_id = p_room_id;
+  update players
+    set counts = '{"tomato":0,"carrot":0,"cabbage":0,"corn":0,"eggplant":0}'::jsonb
+    where room_id = p_room_id;
+  return true;
+end;
+$$;
+
 -- Only the server (service role) may call the atomic write functions.
 revoke execute on function room_update_with_event(uuid, int, jsonb, jsonb) from public, anon, authenticated;
 revoke execute on function room_update_and_mark_undone(uuid, int, jsonb, uuid) from public, anon, authenticated;
+revoke execute on function room_new_game(uuid, int, jsonb) from public, anon, authenticated;
 grant execute on function room_update_with_event(uuid, int, jsonb, jsonb) to service_role;
 grant execute on function room_update_and_mark_undone(uuid, int, jsonb, uuid) to service_role;
+grant execute on function room_new_game(uuid, int, jsonb) to service_role;
