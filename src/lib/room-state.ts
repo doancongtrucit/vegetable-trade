@@ -16,12 +16,11 @@ export function upsertPlayer(players: PlayerRow[], row: PlayerRow): PlayerRow[] 
   return [...players.filter((p) => p.id !== row.id), row]
 }
 
-/** Remove a player on DELETE; the event is unfiltered so match by old.room_id. */
-export function deletePlayer(
-  players: PlayerRow[],
-  old: Partial<PlayerRow>,
-  roomId: string,
-): PlayerRow[] {
-  if (old.room_id !== roomId) return players
+/**
+ * Remove a player on DELETE. With RLS on, Realtime sends only the primary key in `old`, so
+ * match by id alone (UUIDs: an id from another room is simply not in the list).
+ */
+export function deletePlayer(players: PlayerRow[], old: Partial<PlayerRow>): PlayerRow[] {
+  if (!old.id || !players.some((p) => p.id === old.id)) return players
   return players.filter((p) => p.id !== old.id)
 }

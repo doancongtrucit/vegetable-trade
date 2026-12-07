@@ -26,9 +26,13 @@ describe('players', () => {
     expect(upsertPlayer([player('a')], player('a'))).toHaveLength(1)
     expect(upsertPlayer([player('a')], player('b'))).toHaveLength(2)
   })
-  it('deletes only for the matching room', () => {
+  it('deletes by id alone (Realtime sends only the primary key in old)', () => {
+    const ps = [player('a'), player('b')]
+    expect(deletePlayer(ps, { id: 'a' })).toEqual([player('b')])
+  })
+  it('ignores unknown or missing ids', () => {
     const ps = [player('a')]
-    expect(deletePlayer(ps, { id: 'a', room_id: 'other' }, 'r')).toBe(ps)
-    expect(deletePlayer(ps, { id: 'a', room_id: 'r' }, 'r')).toEqual([])
+    expect(deletePlayer(ps, { id: 'zzz' })).toBe(ps)
+    expect(deletePlayer(ps, {})).toBe(ps)
   })
 })

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useReducer, useState, useSyncExternalStore } from 'react'
 import { Toast, useToast } from '@/components/ui/Toast'
 import { clearPlayer, getPlayer } from '@/lib/local-tokens'
+import { getSupabaseBrowser } from '@/lib/supabase-browser'
 import { useMyCounts } from '@/lib/use-my-counts'
 import { useRoom } from '@/lib/use-room'
 import type { PlayerRow } from '@/server/store'
@@ -57,7 +58,8 @@ export function PhoneRoom({ code }: { code: string }) {
   const listed = meId ? players.find((p) => p.id === meId) : undefined
   const fresh = !listed && joined && joined.id === meId ? joined : undefined
   const server = listed ?? fresh
-  // Host deleted us (or the stored id is stale): only trust that once the player list has loaded.
+  // Our row is missing from the loaded list: the host may have deleted us (or the stored id is
+  // stale). The list alone is not proof (a snapshot can predate our INSERT), so confirm below.
   const lost = status === 'live' && room !== null && !!meId && !server
 
   const forget = useCallback(() => {
@@ -67,10 +69,23 @@ export function PhoneRoom({ code }: { code: string }) {
   }, [code])
 
   useEffect(() => {
-    // syncs localStorage (external) with the player list, then re-renders to the join form
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (lost) forget()
-  }, [lost, forget])
+    if (!lost || !meId) return
+    let stale = false
+    // Ask the database directly before forgetting the player (irreversible on this device).
+    void getSupabaseBrowser()
+      .from('players')
+      .select('id, room_id, name, counts, updated_at')
+      .eq('id', meId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (stale || error) return // unknown: keep the identity, a later refetch decides
+        if (data === null) forget() // really gone: back to the join form
+        else setJoined(data as PlayerRow) // still exists: show it until realtime lists it
+      })
+    return () => {
+      stale = true
+    }
+  }, [lost, meId, forget])
 
   // Realtime has our row now: drop the join-response fallback so a later delete is noticed.
   // (state adjusted during render, React's pattern for derived resets)

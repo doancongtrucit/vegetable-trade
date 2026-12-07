@@ -28,6 +28,9 @@ export function useRoom(code: string): State {
     let down = false // channel errored/closed
     let catchUp = true // refetch on next SUBSCRIBED (also closes the fetch->subscribe gap)
     let retry: ReturnType<typeof setTimeout> | undefined
+    // Fetches may overlap (visibility, reconnect, retry): only the latest one may apply its
+    // snapshot, so an older players list can never overwrite a newer one.
+    let fetchGen = 0
     // reset when the room code changes
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState(INITIAL)
@@ -39,15 +42,17 @@ export function useRoom(code: string): State {
     }
 
     async function fetchAll() {
+      const gen = ++fetchGen
+      const stale = () => cancelled || gen !== fetchGen
       const { data: room, error } = await sb.from('rooms').select('*').eq('code', code).maybeSingle()
-      if (cancelled) return
+      if (stale()) return
       if (error) return failed()
       if (!room) return setState((s) => ({ ...s, status: 'not_found' }))
       const { data: players, error: pErr } = await sb
         .from('players')
         .select('*')
         .eq('room_id', room.id)
-      if (cancelled) return
+      if (stale()) return
       if (pErr) return failed()
       setState((s) => ({
         ...applyRoom(s, room as RoomRow),
@@ -79,12 +84,12 @@ export function useRoom(code: string): State {
           { event: 'UPDATE', schema: 'public', table: 'players', filter: `room_id=eq.${id}` },
           onPlayer,
         )
-        // Realtime does not apply filters to DELETE events: match by old.room_id instead.
+        // DELETE events are unfiltered and (with RLS) carry only `old.id`: match by id.
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'players' }, (p) =>
-          setState((s) => ({
-            ...s,
-            players: deletePlayer(s.players, p.old as Partial<PlayerRow>, id),
-          })),
+          setState((s) => {
+            const players = deletePlayer(s.players, p.old as Partial<PlayerRow>)
+            return players === s.players ? s : { ...s, players }
+          }),
         )
         .subscribe((status) => {
           if (cancelled) return

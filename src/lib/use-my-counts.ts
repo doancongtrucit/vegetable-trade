@@ -10,7 +10,7 @@ import { errorCode } from './host-ui'
 const SAVE_DELAY_MS = 400
 
 interface Handlers {
-  /** The stored player token was rejected (player deleted / token lost). */
+  /** The stored player is gone: token rejected (FORBIDDEN) or player deleted (NOT_FOUND). */
   onForbidden: () => void
   /** Any other save failure. */
   onError: () => void
@@ -44,7 +44,9 @@ export function useMyCounts(
       },
       onError: (e, idle) => {
         if (!alive) return
-        if (errorCode(e) === 'FORBIDDEN') {
+        // FORBIDDEN: token rejected; NOT_FOUND: our player row was deleted by the host.
+        const code = errorCode(e)
+        if (code === 'FORBIDDEN' || code === 'NOT_FOUND') {
           setLocal(null)
           handlersRef.current.onForbidden()
           return
