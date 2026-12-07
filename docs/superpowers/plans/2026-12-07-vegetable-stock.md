@@ -146,7 +146,8 @@ vegetable-stock/
   - `store.ts`:
     ```ts
     type RoomStatus = 'setup' | 'playing' | 'finished'
-    interface RoomRow { id: string; code: string; status: RoomStatus; round: number; prices: VegRecord; crash_to: CrashTo; version: number; updated_at: string }
+    interface RoomRow { id: string; code: string; status: RoomStatus; round: number; prices: VegRecord; crash_to: CrashTo; last_crashes: VegRecord | null; version: number; updated_at: string }
+    // last_crashes: crashes of the round that produced this state; every non-round write sets null
     interface RoomSecrets { room_id: string; host_token_hash: string; pin_hash: string }
     interface EventRow { id: string; room_id: string; seq: number; kind: 'round'|'manual'; before: VegRecord; after: VegRecord; increments: VegRecord|null; crashes: VegRecord|null; undone: boolean; created_at: string }
     interface PlayerRow { id: string; room_id: string; name: string; counts: VegRecord; updated_at: string }
@@ -156,17 +157,20 @@ vegetable-stock/
       getSecrets(roomId: string): Promise<RoomSecrets>
       setHostTokenHash(roomId: string, hash: string): Promise<void>
       // Writes room only if current version === expectedVersion; bumps version. Returns false on mismatch.
-      updateRoom(roomId: string, expectedVersion: number, patch: Partial<Pick<RoomRow,'status'|'round'|'prices'|'crash_to'>>): Promise<boolean>
-      appendEvent(e: Omit<EventRow,'id'|'seq'|'created_at'|'undone'>): Promise<EventRow>
+      updateRoom(roomId: string, expectedVersion: number, patch: RoomPatch): Promise<boolean>
+      // RoomPatch = Partial<Pick<RoomRow,'status'|'round'|'prices'|'crash_to'|'last_crashes'>>
+      // Atomic (one RPC): version-checked room write + event insert. null on mismatch, nothing written.
+      updateRoomWithEvent(roomId: string, expectedVersion: number, patch: RoomPatch, event: Omit<EventRow,'id'|'seq'|'created_at'|'undone'|'room_id'>): Promise<EventRow | null>
+      // Atomic (one RPC): version-checked room write + mark event undone. false on mismatch.
+      updateRoomAndMarkUndone(roomId: string, expectedVersion: number, patch: RoomPatch, eventId: string): Promise<boolean>
       lastActiveEvent(roomId: string): Promise<EventRow | null>
-      markUndone(eventId: string): Promise<void>
-      clearEvents(roomId: string): Promise<void>
+      // Atomic (one RPC): version-checked reset to setup/round 0/prices, delete events, zero all counts.
+      newGame(roomId: string, expectedVersion: number, prices: VegRecord): Promise<boolean>
       listPlayers(roomId: string): Promise<PlayerRow[]>
       insertPlayer(roomId: string, name: string, tokenHash: string | null): Promise<PlayerRow>
       getPlayerTokenHash(playerId: string): Promise<string | null>
       updatePlayer(playerId: string, patch: Partial<Pick<PlayerRow,'name'|'counts'>>): Promise<PlayerRow>
       deletePlayer(playerId: string): Promise<void>
-      resetAllCounts(roomId: string): Promise<void>
     }
     ```
   - `room-service.ts` (all take `store: RoomStore` first; all throw `GameError`):
@@ -180,7 +184,7 @@ vegetable-stock/
         | { type: 'confirmRound'; increments: VegRecord; expectedVersion: number } // playing only
         | { type: 'manual'; prices: VegRecord }                            // playing|finished, records 'manual' event
         | { type: 'undo' } | { type: 'setCrashTo'; value: CrashTo }
-        | { type: 'newGame' }   // → setup, round 0, new random prices, clearEvents, resetAllCounts, keep players
+        | { type: 'newGame' }   // → store.newGame: setup, round 0, new random prices, events cleared, counts zeroed, keep players
         | { type: 'addPlayer'; name: string } | { type: 'updatePlayer'; playerId: string; name?: string; counts?: VegRecord }
         | { type: 'deletePlayer'; playerId: string }
       ```
@@ -217,7 +221,7 @@ vegetable-stock/
 - Consumes: `RoomStore`, room-service functions (Task 4)
 - Produces: `SupabaseStore implements RoomStore`; HTTP API above, each success returns JSON `{ room?, player?, hostToken?, pin?, playerToken?, code? }`. Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 
-- [ ] **Step 1:** Write migration: tables `rooms` (+ `version int not null default 0`, `updated_at` trigger), `room_secrets`, `room_events` (`seq bigserial`), `players`, `player_secrets(player_id, token_hash)`; FKs `on delete cascade`; unique `rooms.code`. RLS enabled on all; `select` policy `using (true)` on `rooms` and `players` only; no policies on secrets/events. `alter publication supabase_realtime add table rooms, players;` and `alter table players replica identity full` (so deletes carry `room_id`).
+- [ ] **Step 1:** Write migration: tables `rooms` (+ `version int not null default 0`, `updated_at` trigger), `room_secrets`, `room_events` (`seq bigserial`), `players`, `player_secrets(player_id, token_hash)`; FKs `on delete cascade`; unique `rooms.code`. RLS enabled on all; `select` policy `using (true)` on `rooms` and `players` only; no policies on secrets/events. `alter publication supabase_realtime add table rooms, players;`. Realtime DELETE events under RLS carry only the primary key in `old`, so clients remove deleted players by `old.id` (no replica identity full). Explicit grants: `select` on `rooms, players` to `anon, authenticated`; all tables (+ `room_events` sequence) to `service_role`. `rooms.last_crashes jsonb` (written by the round RPC, null otherwise), `check (round between 0 and 6)`. RPCs `room_update_with_event`, `room_update_and_mark_undone`, `room_new_game` (`set search_path = public`, execute revoked from `public, anon, authenticated`, granted to `service_role`).
 - [ ] **Step 2:** Implement `SupabaseStore`. `updateRoom` = `update … set version = version + 1 where id = ? and version = ?` and return `count === 1`. `lastActiveEvent` = order by `seq desc` where `undone = false` limit 1.
 - [ ] **Step 3:** Implement route handlers (all `export const runtime = 'nodejs'`), validating bodies before calling the service.
 - [ ] **Step 4:** Ask the user to create a Supabase project and run the migration (SQL editor or `supabase db push`); put keys in `.env.local` (never committed). Write `.env.example` with the three names, empty.
