@@ -1,9 +1,8 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { BoardView } from '@/components/board/BoardView'
 import type { HostBackend } from '@/components/host/backend'
-import { HostPanel } from '@/components/host/HostPanel'
+import { HostBoard } from '@/components/host/HostBoard'
 import { zeroRecord } from '@/game/vegetables'
 import { fakeHostAction, type FakeRoomState } from './fake-host'
 
@@ -26,15 +25,16 @@ const INITIAL: FakeRoomState = {
     code: CODE,
     status: 'setup',
     round: 0,
-    prices: { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
+    prices: zeroRecord(),
     crash_to: 0,
     last_crashes: null,
+    history: [],
     version: 1,
     updated_at: NOW,
   },
   prevRoom: null,
   players: [player('p1', 'Kiên'), player('p2', 'Minh Anh'), player('p3', 'Thảo')],
-  history: [],
+  undoStack: [],
   hostValid: true,
   seq: 10,
 }
@@ -84,15 +84,14 @@ export function DevHostPreview() {
 
   return (
     <>
-      <BoardView
+      <HostBoard
         room={state.room}
         prevRoom={state.prevRoom}
         players={state.players}
         status="live"
         code={CODE}
-      >
-        <HostPanel code={CODE} room={state.room} players={state.players} backend={backend} />
-      </BoardView>
+        backend={backend}
+      />
       <button
         type="button"
         data-dev-controls

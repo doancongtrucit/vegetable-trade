@@ -12,6 +12,8 @@ export interface RoomRow {
   crash_to: CrashTo
   /** Crashes of the round that produced this state; null after any other write. */
   last_crashes: VegRecord | null
+  /** Prices at the start and after each round (see game/history.ts); [] during setup. */
+  history: VegRecord[]
   version: number
   updated_at: string
 }
@@ -55,25 +57,31 @@ export interface RoomStore {
   updateRoom(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
+    patch: Partial<
+      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
+    >,
   ): Promise<boolean>
   /** Atomic: version-checked room write + event append. Returns null on version mismatch (nothing written). */
   updateRoomWithEvent(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
+    patch: Partial<
+      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
+    >,
     event: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone' | 'room_id'>,
   ): Promise<EventRow | null>
   /** Atomic: version-checked room write + mark event undone. False on version mismatch (nothing written). */
   updateRoomAndMarkUndone(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
+    patch: Partial<
+      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
+    >,
     eventId: string,
   ): Promise<boolean>
   lastActiveEvent(roomId: string): Promise<EventRow | null>
   /**
-   * Atomic new game: version-checked reset to setup / round 0 / `prices` (last_crashes null),
+   * Atomic new game: version-checked reset to setup / round 0 / `prices` (last_crashes null, history []),
    * delete the room's events and zero every player's counts. False on version mismatch.
    */
   newGame(roomId: string, expectedVersion: number, prices: VegRecord): Promise<boolean>

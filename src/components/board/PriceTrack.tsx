@@ -1,10 +1,12 @@
 'use client'
 
 import { LayoutGroup, motion } from 'motion/react'
+import { useRef, useState } from 'react'
 import { VegIcon } from '@/components/VegIcon'
-import { MAX_PRICE } from '@/game/engine'
+import { MAX_PRICE, MIN_PRICE } from '@/game/engine'
 import { VEG_IDS, VEGETABLES, type VegId, type VegRecord } from '@/game/vegetables'
-import { VegToken } from './VegToken'
+import { priceMove, TONE_COLOR } from '@/lib/market'
+import { type DragPoint, VegToken } from './VegToken'
 
 /** Top row is MAX_PRICE, bottom row is 0: rising prices slide up, crashes fall down. */
 const LEVELS = Array.from({ length: MAX_PRICE + 1 }, (_, i) => MAX_PRICE - i)
@@ -18,34 +20,107 @@ interface Props {
   /** Identifies the room update that produced `crashed` (e.g. room.version). */
   crashKey: number
   reduced: boolean
+  /** Reference prices for the ▲/▼ chips (null before the game). */
+  reference: VegRecord | null
+  /** Host only: drop a vegetable on another row. Resolves to null on success. */
+  onMoveVeg?: (id: VegId, level: number) => Promise<string | null>
+  /** A host action is in flight: dragging is paused. */
+  moveDisabled?: boolean
+}
+
+/** Optimistic drop: shown until the room changes version (or the action fails). */
+interface Drop {
+  id: VegId
+  level: number
+  version: number
 }
 
 /** Rows are size containers, so numerals and tokens scale to the height left for the track. */
 const ROW_STYLE = { containerType: 'size' } as const
 const NUMERAL_SIZE = 'min(72px, 84cqh)'
 const TOKEN_SIZE = 'min(64px, 74cqh)'
-/** With all five on one level the name pills would not fit beside each other. */
-const COMPACT_AT = 5
+/** With four or more on one level the name pills would not fit: show only the move chip. */
+const COMPACT_AT = 4
 
 /** The 0–5 price ladder: six cream paper cards with each vegetable's token on its level. */
-export function PriceTrack({ prices, crashed, crashKey, reduced }: Props) {
+export function PriceTrack({
+  prices,
+  crashed,
+  crashKey,
+  reduced,
+  reference,
+  onMoveVeg,
+  moveDisabled = false,
+}: Props) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const [dragging, setDragging] = useState<VegId | null>(null)
+  const [hoverLevel, setHoverLevel] = useState<number | null>(null)
+  const [drop, setDrop] = useState<Drop | null>(null)
+
+  // The optimistic drop only applies to the room version it was made on (crashKey = version).
+  const shown = drop && drop.version === crashKey ? { ...prices, [drop.id]: drop.level } : prices
+  const canDrag = Boolean(onMoveVeg) && !moveDisabled
+
+  /** Price row under a client-space point (by height only, so a sloppy drop still lands). */
+  function levelAt(point: DragPoint): number | null {
+    const track = trackRef.current?.getBoundingClientRect()
+    if (!track || point.x < track.left - 40 || point.x > track.right + 40) return null
+    const rows = trackRef.current?.querySelectorAll<HTMLElement>('[data-price-level]') ?? []
+    for (const row of rows) {
+      const r = row.getBoundingClientRect()
+      if (point.y >= r.top - 4 && point.y <= r.bottom + 4) return Number(row.dataset.priceLevel)
+    }
+    return null
+  }
+
+  function onDragMove(id: VegId, point: DragPoint) {
+    if (dragging !== id) setDragging(id)
+    const level = levelAt(point)
+    if (level !== hoverLevel) setHoverLevel(level)
+  }
+
+  async function onDrop(id: VegId, point: DragPoint) {
+    const level = levelAt(point)
+    setDragging(null)
+    setHoverLevel(null)
+    if (level === null || level === shown[id] || !onMoveVeg) return
+    setDrop({ id, level, version: crashKey })
+    if ((await onMoveVeg(id, level)) !== null) setDrop(null)
+  }
+
   return (
-    <div className="relative grid h-full min-h-0 grid-rows-6 gap-2">
+    <div ref={trackRef} className="relative grid h-full min-h-0 grid-rows-6 gap-2">
       <LayoutGroup>
         {LEVELS.map((level) => {
-          const here = VEG_IDS.filter((id) => prices[id] === level)
+          const here = VEG_IDS.filter((id) => shown[id] === level)
+          const limit = level === MAX_PRICE ? 'ceiling' : level === MIN_PRICE ? 'floor' : null
+          const target = dragging !== null && hoverLevel === level
           return (
             <div
               key={level}
-              className="paper-card flex min-h-0 items-center gap-4 pr-4 pl-3"
-              style={ROW_STYLE}
+              data-price-level={level}
+              className={`paper-card relative flex min-h-0 items-center gap-4 pr-4 pl-3 transition-shadow ${
+                target ? 'ring-4 ring-amber-400' : ''
+              }`}
+              // A row is a stacking context (size container): lift the one being dragged from.
+              style={{ ...ROW_STYLE, zIndex: dragging && here.includes(dragging) ? 30 : undefined }}
               aria-label={`Giá ${level}`}
             >
-              <span
-                className="font-display w-[84px] shrink-0 text-center leading-none font-extrabold text-ink"
-                style={{ fontSize: NUMERAL_SIZE, textShadow: '0 2px 0 var(--paper-edge)' }}
-              >
-                {level}
+              <span className="flex w-[84px] shrink-0 flex-col items-center">
+                <span
+                  className="font-display leading-none font-extrabold text-ink"
+                  style={{ fontSize: NUMERAL_SIZE, textShadow: '0 2px 0 var(--paper-edge)' }}
+                >
+                  {level}
+                </span>
+                {limit && (
+                  <span
+                    className="rounded px-1.5 text-xs leading-tight font-extrabold tracking-wider text-white"
+                    style={{ background: TONE_COLOR[limit] }}
+                  >
+                    {limit === 'ceiling' ? 'TRẦN' : 'SÀN'}
+                  </span>
+                )}
               </span>
               <span className="h-[70%] w-[3px] shrink-0 rounded bg-paper-edge" aria-hidden />
               <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -58,6 +133,10 @@ export function PriceTrack({ prices, crashed, crashKey, reduced }: Props) {
                     reduced={reduced}
                     size={TOKEN_SIZE}
                     compact={here.length >= COMPACT_AT}
+                    move={priceMove(reference, shown, id)}
+                    draggable={canDrag}
+                    onDragMove={(p) => onDragMove(id, p)}
+                    onDrop={(p) => void onDrop(id, p)}
                   />
                 ))}
               </div>

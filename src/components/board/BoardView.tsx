@@ -3,13 +3,17 @@
 import { useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Leaderboard } from '@/components/Leaderboard'
+import type { VegId } from '@/game/vegetables'
+import { priceSeries, referencePrices } from '@/lib/market'
 import { crashedVegs } from '@/lib/price-diff'
 import type { RoomStatus } from '@/lib/use-room'
 import type { PlayerRow, RoomRow } from '@/server/store'
 import { ConnectionDot } from './ConnectionDot'
 import { JoinQr } from './JoinQr'
+import { PriceChart } from './PriceChart'
 import { PriceTrack } from './PriceTrack'
 import { RoundBadge } from './RoundBadge'
+import { Ticker } from './Ticker'
 
 export interface BoardViewProps {
   room: RoomRow | null
@@ -19,6 +23,9 @@ export interface BoardViewProps {
   code: string
   /** Slot under the track (Task 8 puts host controls here). */
   children?: ReactNode
+  /** Host only: drag a vegetable to another price row. Resolves to null on success. */
+  onMoveVeg?: (id: VegId, level: number) => Promise<string | null>
+  moveDisabled?: boolean
 }
 
 function FullScreenMessage({ title, status }: { title: string; status?: RoomStatus }) {
@@ -33,7 +40,16 @@ function FullScreenMessage({ title, status }: { title: string; status?: RoomStat
 }
 
 /** The shared tablet price board (landscape). Presentational: all data comes in via props. */
-export function BoardView({ room, prevRoom, players, status, code, children }: BoardViewProps) {
+export function BoardView({
+  room,
+  prevRoom,
+  players,
+  status,
+  code,
+  children,
+  onMoveVeg,
+  moveDisabled,
+}: BoardViewProps) {
   const reduced = useReducedMotion() ?? false
 
   if (status === 'not_found') return <FullScreenMessage title="Không tìm thấy bàn" />
@@ -41,9 +57,10 @@ export function BoardView({ room, prevRoom, players, status, code, children }: B
 
   // Crashes the server recorded for a round that just advanced; undo / manual edits just slide.
   const crashed = crashedVegs(prevRoom, room)
+  const reference = referencePrices(room)
 
   return (
-    <main className="wood-table flex h-dvh min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4">
+    <main className="wood-table flex h-dvh min-h-0 flex-none flex-col gap-3 overflow-hidden p-4">
       <header className="flex shrink-0 items-center gap-4">
         <h1
           className="font-display flex-1 text-[34px] leading-none font-extrabold text-paper"
@@ -57,6 +74,8 @@ export function BoardView({ room, prevRoom, players, status, code, children }: B
         </div>
       </header>
 
+      <Ticker prices={room.prices} reference={reference} />
+
       <div className="flex min-h-0 flex-1 gap-4">
         <div className="min-h-0 min-w-0 flex-1">
           <PriceTrack
@@ -64,10 +83,16 @@ export function BoardView({ room, prevRoom, players, status, code, children }: B
             crashed={crashed}
             crashKey={room.version}
             reduced={reduced}
+            reference={reference}
+            onMoveVeg={onMoveVeg}
+            moveDisabled={moveDisabled}
           />
         </div>
-        <aside className="flex w-[300px] shrink-0 flex-col gap-3">
-          <JoinQr code={code} />
+        <aside className="flex min-h-0 w-[300px] shrink-0 flex-col gap-3">
+          <div className="flex shrink-0 flex-col gap-3">
+            <JoinQr code={code} />
+            <PriceChart series={priceSeries(room)} />
+          </div>
           <div className="flex min-h-0 flex-1 flex-col">
             <Leaderboard
               players={players}

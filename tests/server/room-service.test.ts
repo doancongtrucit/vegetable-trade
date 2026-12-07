@@ -411,3 +411,56 @@ describe('atomic room + event writes', () => {
     expect((await store.listPlayers(room.id))[0].counts).toEqual(rec(1, 2, 3, 4, 5))
   })
 })
+
+describe('starting prices and price history', () => {
+  it('a new room starts with every price at 0 and no history', async () => {
+    const room = (await store.getRoomByCode(roomCode))!
+    expect(room.prices).toEqual(rec())
+    expect(room.history).toEqual([])
+  })
+
+  it('start records the starting prices; rounds append, manual edits move the last point', async () => {
+    const s = await started()
+    expect(s.history).toEqual([rec(4, 0, 1, 2, 3)])
+    const r1 = await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(2, 1),
+      expectedVersion: s.version,
+    })
+    expect(r1.history).toEqual([rec(4, 0, 1, 2, 3), rec(0, 1, 1, 2, 3)]) // tomato crashed
+    const m = await hostAction(store, roomCode, token, {
+      type: 'manual',
+      prices: rec(5, 1, 1, 2, 3),
+    })
+    expect(m.history).toEqual([rec(4, 0, 1, 2, 3), rec(5, 1, 1, 2, 3)])
+    expect((await store.getRoomByCode(roomCode))!.history).toEqual(m.history)
+  })
+
+  it('undo of a manual edit restores the point; undo of a round drops it', async () => {
+    const s = await started()
+    const r1 = await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(0, 1),
+      expectedVersion: s.version,
+    })
+    await hostAction(store, roomCode, token, { type: 'manual', prices: rec() })
+    const u1 = await hostAction(store, roomCode, token, { type: 'undo' })
+    expect(u1.history).toEqual(r1.history)
+    const u2 = await hostAction(store, roomCode, token, { type: 'undo' })
+    expect(u2.history).toEqual([rec(4, 0, 1, 2, 3)])
+    expect((await store.getRoomByCode(roomCode))!.history).toEqual(u2.history)
+  })
+
+  it('newGame puts every price back to 0 and clears the history', async () => {
+    const s = await started()
+    await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(1, 1, 1, 1, 1),
+      expectedVersion: s.version,
+    })
+    const room = await hostAction(store, roomCode, token, { type: 'newGame' })
+    expect(room.prices).toEqual(rec())
+    expect(room.history).toEqual([])
+    expect(await store.getRoomByCode(roomCode)).toMatchObject({ prices: rec(), history: [] })
+  })
+})

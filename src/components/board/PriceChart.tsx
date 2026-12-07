@@ -1,0 +1,117 @@
+'use client'
+
+import { MAX_PRICE, TOTAL_ROUNDS } from '@/game/engine'
+import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
+import { TONE_COLOR_DARK } from '@/lib/market'
+
+const W = 280
+const H = 150
+const PAD = { left: 22, right: 10, top: 10, bottom: 20 }
+const X_STEP = (W - PAD.left - PAD.right) / TOTAL_ROUNDS
+const Y_STEP = (H - PAD.top - PAD.bottom) / MAX_PRICE
+/** Equal prices would hide each other: nudge each line a little. */
+const NUDGE = 1.8
+
+const x = (round: number) => PAD.left + round * X_STEP
+const y = (price: number, idx: number) =>
+  PAD.top + (MAX_PRICE - price) * Y_STEP + (idx - (VEG_IDS.length - 1) / 2) * NUDGE
+
+/** Line chart of every vegetable's price per round (start = "BĐ"), stock-terminal style. */
+export function PriceChart({ series }: { series: VegRecord[] }) {
+  const last = series.length - 1
+  return (
+    <figure className="market-panel px-2 pt-2 pb-1.5" aria-label="Biểu đồ giá theo vòng">
+      <figcaption className="flex items-center justify-between px-1 pb-1 text-sm font-bold">
+        <span>Biểu đồ giá</span>
+        <span className="text-xs font-semibold opacity-60">theo vòng</span>
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-hidden>
+        {Array.from({ length: MAX_PRICE + 1 }, (_, p) => (
+          <g key={p}>
+            <line
+              x1={PAD.left}
+              x2={W - PAD.right}
+              y1={y(p, 2)}
+              y2={y(p, 2)}
+              stroke={
+                p === MAX_PRICE
+                  ? TONE_COLOR_DARK.ceiling
+                  : p === 0
+                    ? TONE_COLOR_DARK.floor
+                    : '#ffffff'
+              }
+              strokeOpacity={p === MAX_PRICE || p === 0 ? 0.45 : 0.08}
+              strokeDasharray={p === MAX_PRICE || p === 0 ? '3 3' : undefined}
+            />
+            <text
+              x={PAD.left - 7}
+              y={y(p, 2) + 4}
+              textAnchor="end"
+              fontSize={11}
+              fontWeight={700}
+              fill={
+                p === MAX_PRICE
+                  ? TONE_COLOR_DARK.ceiling
+                  : p === 0
+                    ? TONE_COLOR_DARK.floor
+                    : '#9ca3af'
+              }
+            >
+              {p}
+            </text>
+          </g>
+        ))}
+        {Array.from({ length: TOTAL_ROUNDS + 1 }, (_, r) => (
+          <text
+            key={r}
+            x={x(r)}
+            y={H - 5}
+            textAnchor="middle"
+            fontSize={10}
+            fontWeight={r === last ? 800 : 600}
+            fill={r === last ? '#fbbf24' : '#6b7280'}
+          >
+            {r === 0 ? 'BĐ' : r}
+          </text>
+        ))}
+        {VEG_IDS.map((id, idx) => {
+          const color = VEGETABLES[id].color
+          const points = series.map((p, r) => `${x(r)},${y(p[id], idx)}`).join(' ')
+          return (
+            <g key={id}>
+              {series.length > 1 && (
+                <polyline
+                  points={points}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={2.5}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              )}
+              {series.map((p, r) => (
+                <circle
+                  key={r}
+                  cx={x(r)}
+                  cy={y(p[id], idx)}
+                  r={r === last ? 4 : 2.2}
+                  fill={color}
+                  stroke={r === last ? '#fff' : 'none'}
+                  strokeWidth={1.5}
+                />
+              ))}
+            </g>
+          )
+        })}
+      </svg>
+      <ul className="flex justify-between px-1 pt-1 text-[11px] font-bold">
+        {VEG_IDS.map((id) => (
+          <li key={id} className="flex items-center gap-1">
+            <span className="h-2 w-3 rounded-sm" style={{ background: VEGETABLES[id].color }} />
+            {VEGETABLES[id].name}
+          </li>
+        ))}
+      </ul>
+    </figure>
+  )
+}

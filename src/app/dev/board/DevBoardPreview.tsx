@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { BoardView } from '@/components/board/BoardView'
 import { applyIncrements, MAX_PRICE, TOTAL_ROUNDS } from '@/game/engine'
+import { pushRound, replaceLast } from '@/game/history'
 import { VEG_IDS, type VegRecord, zeroRecord } from '@/game/vegetables'
 import type { RoomStatus } from '@/lib/use-room'
 import type { PlayerRow, RoomRow } from '@/server/store'
@@ -17,6 +18,11 @@ const FAKE_ROOM: RoomRow = {
   prices: { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
   crash_to: 0,
   last_crashes: null,
+  history: [
+    { tomato: 2, carrot: 0, cabbage: 1, corn: 4, eggplant: 3 },
+    { tomato: 3, carrot: 0, cabbage: 2, corn: 5, eggplant: 3 },
+    { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
+  ],
   version: 1,
   updated_at: '2026-12-07T00:00:00.000Z',
 }
@@ -36,6 +42,14 @@ const FAKE_PLAYERS: PlayerRow[] = [
   player('p4', 'Thảo', { tomato: 2, carrot: 2, cabbage: 1, corn: 1, eggplant: 1 }),
 ]
 
+/** Keep the fake price history in step like the server does. */
+function withHistory(prev: RoomRow, room: RoomRow) {
+  if (room.prices === prev.prices) return room.history
+  return room.round > prev.round
+    ? pushRound(prev.history, prev.prices, room.prices)
+    : replaceLast(prev.history, room.prices)
+}
+
 interface State {
   room: RoomRow
   prevRoom: RoomRow | null
@@ -44,6 +58,7 @@ interface State {
 function next(s: State, patch: Partial<RoomRow>): State {
   // like the server: only a confirmed round records crashes
   const room = { ...s.room, last_crashes: null, ...patch, version: s.room.version + 1 }
+  room.history = withHistory(s.room, room)
   return { prevRoom: s.room, room }
 }
 

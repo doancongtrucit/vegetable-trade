@@ -1,5 +1,7 @@
 import { MAX_PRICE } from '@/game/engine'
 import type { VegId, VegRecord } from '@/game/vegetables'
+import type { HostAction } from '@/server/room-service'
+import type { RoomRow } from '@/server/store'
 
 /** Mirrors the server limits in room-service.ts (not importable on the client). */
 export const MAX_NAME = 20
@@ -14,6 +16,21 @@ export const MSG_LOST_HOST = 'Bạn đã mất quyền Host'
 /** Setup tap: next price for one vegetable, wrapping MAX_PRICE -> 0 (always valid). */
 export function cyclePrice(prices: VegRecord, id: VegId): VegRecord {
   return { ...prices, [id]: prices[id] >= MAX_PRICE ? 0 : prices[id] + 1 }
+}
+
+/**
+ * Drag & drop on the price track: in setup it sets the starting price, during or after the
+ * game it is a manual (undoable) price edit. Null when nothing changes.
+ */
+export function moveVegAction(
+  room: Pick<RoomRow, 'status' | 'prices'>,
+  id: VegId,
+  level: number,
+): HostAction | null {
+  if (!Number.isInteger(level) || level < 0 || level > MAX_PRICE) return null
+  if (room.prices[id] === level) return null
+  const prices = { ...room.prices, [id]: level }
+  return room.status === 'setup' ? { type: 'setPrices', prices } : { type: 'manual', prices }
 }
 
 /** Stepper arithmetic clamped to [min, max]. */

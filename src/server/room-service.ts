@@ -6,6 +6,7 @@ import {
   randomInitialPrices,
   type CrashTo,
 } from '@/game/engine'
+import { popRound, pushRound, replaceLast } from '@/game/history'
 import { VEG_IDS, zeroRecord, type VegRecord } from '@/game/vegetables'
 import { GameError } from './errors'
 import type { PlayerRow, RoomRow, RoomStatus, RoomStore } from './store'
@@ -113,9 +114,10 @@ export async function createRoom(
       code,
       status: 'setup',
       round: 0,
-      prices: randomInitialPrices(),
+      prices: zeroRecord(),
       crash_to: 0,
       last_crashes: null,
+      history: [],
     },
     { host_token_hash: hash(hostToken), pin_hash: hash(pin) },
   )
@@ -163,7 +165,7 @@ export async function hostAction(
     }
     case 'start':
       requireStatus(room, 'setup')
-      return writeRoom(store, room, { status: 'playing' })
+      return writeRoom(store, room, { status: 'playing', history: [room.prices] })
     case 'confirmRound': {
       requireStatus(room, 'playing')
       const increments = checkIncrements(action.increments)
@@ -178,6 +180,7 @@ export async function hostAction(
           round,
           status: round >= TOTAL_ROUNDS ? 'finished' : 'playing',
           last_crashes: crashes,
+          history: pushRound(room.history ?? [], room.prices, prices),
         },
         { kind: 'round', before: room.prices, after: prices, increments, crashes },
         action.expectedVersion,
@@ -186,7 +189,8 @@ export async function hostAction(
     case 'manual': {
       requireStatus(room, 'playing', 'finished')
       const prices = checkPrices(action.prices)
-      return writeRoomWithEvent(store, room, { prices }, {
+      const history = replaceLast(room.history ?? [], prices)
+      return writeRoomWithEvent(store, room, { prices, history }, {
         kind: 'manual',
         before: room.prices,
         after: prices,
@@ -204,8 +208,13 @@ export async function hostAction(
               round: room.round - 1,
               status: 'playing' as const,
               last_crashes: null,
+              history: popRound(room.history ?? []),
             }
-          : { prices: event.before, last_crashes: null }
+          : {
+              prices: event.before,
+              last_crashes: null,
+              history: replaceLast(room.history ?? [], event.before),
+            }
       if (!(await store.updateRoomAndMarkUndone(room.id, room.version, patch, event.id))) {
         throw new GameError('CONFLICT')
       }
@@ -215,7 +224,8 @@ export async function hostAction(
       if (action.value !== 0 && action.value !== 1) throw new GameError('BAD_REQUEST')
       return writeRoom(store, room, { crash_to: action.value })
     case 'newGame': {
-      const prices = randomInitialPrices()
+      // Every vegetable starts the new game at the floor price.
+      const prices = zeroRecord()
       if (!(await store.newGame(room.id, room.version, prices))) throw new GameError('CONFLICT')
       return {
         ...room,
@@ -223,6 +233,7 @@ export async function hostAction(
         round: 0,
         prices,
         last_crashes: null,
+        history: [],
         version: room.version + 1,
       }
     }

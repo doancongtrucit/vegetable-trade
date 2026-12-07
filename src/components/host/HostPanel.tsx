@@ -1,65 +1,37 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
 import { JoinForm } from '@/components/player/JoinForm'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dialog } from '@/components/ui/Dialog'
 import { BTN_WOOD } from '@/components/ui/styles'
-import { Toast, useToast } from '@/components/ui/Toast'
-import { errorCode, hostErrorMessage } from '@/lib/host-ui'
-import type { HostAction } from '@/server/room-service'
+import { Toast } from '@/components/ui/Toast'
 import type { PlayerRow, RoomRow } from '@/server/store'
 import type { HostBackend } from './backend'
 import { ClaimHostDialog } from './ClaimHostDialog'
-import { HostToolbar, type HostDialogKind } from './HostToolbar'
+import { HostToolbar } from './HostToolbar'
 import { IncrementPad } from './IncrementPad'
 import { ManualPricesDialog } from './ManualPricesDialog'
 import { PlayersDialog } from './PlayersDialog'
 import { SettingsDialog } from './SettingsDialog'
 import { SetupPanel } from './SetupPanel'
+import type { HostRunner } from './use-host-runner'
 
 interface Props {
   code: string
   room: RoomRow
   players: PlayerRow[]
   backend: HostBackend
+  /** Shared with the board so drag & drop on the price track uses the same queue and toasts. */
+  runner: HostRunner
 }
 
 /**
  * Host controls under the price board. Only a device holding the host token sees them;
  * others get a small "Nhận quyền Host" button. Board updates arrive via realtime.
  */
-export function HostPanel({ code, room, players, backend }: Props) {
-  const [toast, showToast] = useToast()
-  const [pending, setPending] = useState(false)
-  const busy = useRef(false)
-  const [dialog, setDialog] = useState<HostDialogKind | 'claim' | null>(null)
+export function HostPanel({ code, room, players, backend, runner }: Props) {
+  const { run, pending, toast, showToast, dialog, setDialog } = runner
   const close = () => setDialog(null)
-
-  /** Send one host action; resolves to null on success or the error code (already toasted). */
-  const run = useCallback(
-    async (action: HostAction): Promise<string | null> => {
-      if (busy.current) return 'BUSY'
-      busy.current = true
-      setPending(true)
-      try {
-        await backend.send(action)
-        return null
-      } catch (e) {
-        const code = errorCode(e)
-        if (code === 'FORBIDDEN') {
-          backend.dropHost() // someone claimed host elsewhere
-          setDialog(null)
-        }
-        showToast(hostErrorMessage(code))
-        return code
-      } finally {
-        busy.current = false
-        setPending(false)
-      }
-    },
-    [backend, showToast],
-  )
 
   if (!backend.isHost) {
     return (
@@ -128,7 +100,7 @@ export function HostPanel({ code, room, players, backend }: Props) {
       {dialog === 'newGame' && (
         <ConfirmDialog
           title="Ván mới?"
-          message="Giá khởi đầu mới, vòng về 0 và số thẻ của mọi người về 0. Người chơi được giữ lại. Không hoàn tác được."
+          message="Mọi loại rau về giá 0, vòng về 0 và số thẻ của mọi người về 0. Người chơi được giữ lại. Không hoàn tác được."
           confirmLabel="Bắt đầu ván mới"
           pending={pending}
           onClose={close}

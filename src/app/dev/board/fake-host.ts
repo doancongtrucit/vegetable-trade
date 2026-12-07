@@ -5,6 +5,7 @@ import {
   isValidPrices,
   randomInitialPrices,
 } from '@/game/engine'
+import { popRound, pushRound, replaceLast } from '@/game/history'
 import { zeroRecord, type VegRecord } from '@/game/vegetables'
 import type { HostAction } from '@/server/room-service'
 import type { PlayerRow, RoomRow } from '@/server/store'
@@ -18,7 +19,7 @@ export interface FakeRoomState {
   prevRoom: RoomRow | null
   players: PlayerRow[]
   /** Undo stack of price-changing events. */
-  history: { kind: 'round' | 'manual'; before: VegRecord }[]
+  undoStack: { kind: 'round' | 'manual'; before: VegRecord }[]
   /** False once "someone claimed host elsewhere" is simulated. */
   hostValid: boolean
   seq: number
@@ -64,7 +65,7 @@ export function fakeHostAction(
       return bump(s, { prices: action.prices })
     case 'start':
       need(room, 'setup')
-      return bump(s, { status: 'playing' })
+      return bump(s, { status: 'playing', history: [room.prices] })
     case 'confirmRound': {
       need(room, 'playing')
       if (!isValidIncrements(action.increments)) fail('BAD_REQUEST')
@@ -72,29 +73,38 @@ export function fakeHostAction(
       const { prices, crashes } = applyIncrements(room.prices, action.increments, room.crash_to)
       const round = room.round + 1
       const status = round >= TOTAL_ROUNDS ? 'finished' : 'playing'
-      const next = bump(s, { prices, round, status, last_crashes: crashes })
-      return { ...next, history: [...s.history, { kind: 'round', before: room.prices }] }
+      const history = pushRound(room.history, room.prices, prices)
+      const next = bump(s, { prices, round, status, last_crashes: crashes, history })
+      return { ...next, undoStack: [...s.undoStack, { kind: 'round', before: room.prices }] }
     }
     case 'manual': {
       need(room, 'playing', 'finished')
       if (!isValidPrices(action.prices)) fail('BAD_REQUEST')
-      const next = bump(s, { prices: action.prices })
-      return { ...next, history: [...s.history, { kind: 'manual', before: room.prices }] }
+      const next = bump(s, {
+        prices: action.prices,
+        history: replaceLast(room.history, action.prices),
+      })
+      return { ...next, undoStack: [...s.undoStack, { kind: 'manual', before: room.prices }] }
     }
     case 'undo': {
-      const last = s.history.at(-1) ?? fail('NOTHING_TO_UNDO')
+      const last = s.undoStack.at(-1) ?? fail('NOTHING_TO_UNDO')
       const patch: Partial<RoomRow> =
         last.kind === 'round'
-          ? { prices: last.before, round: room.round - 1, status: 'playing' }
-          : { prices: last.before }
-      return { ...bump(s, patch), history: s.history.slice(0, -1) }
+          ? {
+              prices: last.before,
+              round: room.round - 1,
+              status: 'playing',
+              history: popRound(room.history),
+            }
+          : { prices: last.before, history: replaceLast(room.history, last.before) }
+      return { ...bump(s, patch), undoStack: s.undoStack.slice(0, -1) }
     }
     case 'setCrashTo':
       return bump(s, { crash_to: action.value })
     case 'newGame':
       return {
-        ...bump(s, { status: 'setup', round: 0, prices: randomInitialPrices(rng) }),
-        history: [],
+        ...bump(s, { status: 'setup', round: 0, prices: zeroRecord(), history: [] }),
+        undoStack: [],
         players: s.players.map((p) => ({ ...p, counts: zeroRecord() })),
       }
     case 'addPlayer': {

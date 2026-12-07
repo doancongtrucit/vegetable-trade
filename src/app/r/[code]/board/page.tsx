@@ -1,8 +1,7 @@
 'use client'
 
 import { use } from 'react'
-import { BoardView } from '@/components/board/BoardView'
-import { HostPanel } from '@/components/host/HostPanel'
+import { HostBoard } from '@/components/host/HostBoard'
 import { useHostBackend } from '@/lib/use-host-backend'
 import { useRoom } from '@/lib/use-room'
 
@@ -19,8 +18,13 @@ export default function BoardPage({ params }: { params: Promise<{ code: string }
   const { room, prevRoom, players, status } = useRoom(code)
   const backend = useHostBackend(code)
   return (
-    <BoardView room={room} prevRoom={prevRoom} players={players} status={status} code={code}>
-      {room && <HostPanel code={code} room={room} players={players} backend={backend} />}
-    </BoardView>
+    <HostBoard
+      room={room}
+      prevRoom={prevRoom}
+      players={players}
+      status={status}
+      code={code}
+      backend={backend}
+    />
   )
 }

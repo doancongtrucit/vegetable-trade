@@ -42,7 +42,9 @@ export class MemoryStore implements RoomStore {
   async updateRoom(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
+    patch: Partial<
+      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
+    >,
   ): Promise<boolean> {
     const r = this.rooms.get(roomId)
     if (!r || r.version !== expectedVersion) return false
@@ -54,7 +56,9 @@ export class MemoryStore implements RoomStore {
   async updateRoomWithEvent(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
+    patch: Partial<
+      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
+    >,
     event: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone' | 'room_id'>,
   ): Promise<EventRow | null> {
     if (!(await this.updateRoom(roomId, expectedVersion, patch))) return null
@@ -73,7 +77,9 @@ export class MemoryStore implements RoomStore {
   async updateRoomAndMarkUndone(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
+    patch: Partial<
+      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
+    >,
     eventId: string,
   ): Promise<boolean> {
     const e = this.events.find((x) => x.id === eventId && x.room_id === roomId)
@@ -92,7 +98,13 @@ export class MemoryStore implements RoomStore {
   }
 
   async newGame(roomId: string, expectedVersion: number, prices: VegRecord): Promise<boolean> {
-    const patch = { status: 'setup' as const, round: 0, prices: { ...prices }, last_crashes: null }
+    const patch = {
+      status: 'setup' as const,
+      round: 0,
+      prices: { ...prices },
+      last_crashes: null,
+      history: [],
+    }
     if (!(await this.updateRoom(roomId, expectedVersion, patch))) return false
     this.events = this.events.filter((e) => e.room_id !== roomId)
     for (const p of this.players.values()) {

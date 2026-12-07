@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { JoinForm } from '@/components/player/JoinForm'
 import { PhoneView } from '@/components/player/PhoneView'
 import { applyIncrements, MAX_PRICE, TOTAL_ROUNDS } from '@/game/engine'
+import { pushRound, replaceLast } from '@/game/history'
 import { VEG_IDS, type VegRecord, zeroRecord } from '@/game/vegetables'
 import type { PlayerRow, RoomRow } from '@/server/store'
 
@@ -18,6 +19,11 @@ const FAKE_ROOM: RoomRow = {
   prices: { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
   crash_to: 0,
   last_crashes: null,
+  history: [
+    { tomato: 2, carrot: 0, cabbage: 1, corn: 4, eggplant: 3 },
+    { tomato: 3, carrot: 0, cabbage: 2, corn: 5, eggplant: 3 },
+    { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
+  ],
   version: 1,
   updated_at: UPDATED,
 }
@@ -42,11 +48,17 @@ interface State {
   prevRoom: RoomRow | null
 }
 
-const next = (s: State, patch: Partial<RoomRow>): State => ({
-  prevRoom: s.room,
+function next(s: State, patch: Partial<RoomRow>): State {
   // like the server: only a confirmed round records crashes
-  room: { ...s.room, last_crashes: null, ...patch, version: s.room.version + 1 },
-})
+  const room = { ...s.room, last_crashes: null, ...patch, version: s.room.version + 1 }
+  if (room.prices !== s.room.prices) {
+    room.history =
+      room.round > s.room.round
+        ? pushRound(s.room.history, s.room.prices, room.prices)
+        : replaceLast(s.room.history, room.prices)
+  }
+  return { prevRoom: s.room, room }
+}
 
 /** Phone view on fake data: counts edit locally, buttons simulate host actions. */
 export function DevPhonePreview() {

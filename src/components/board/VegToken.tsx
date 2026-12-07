@@ -1,13 +1,18 @@
 'use client'
 
-import { motion } from 'motion/react'
+import { motion, type PanInfo } from 'motion/react'
 import { VegIcon } from '@/components/VegIcon'
 import { VEGETABLES, type VegId } from '@/game/vegetables'
+import { formatMove, moveTone, TONE_COLOR, type PriceMove } from '@/lib/market'
 
 const SHAKE = { x: [0, -9, 9, -7, 7, -4, 4, 0], rotate: [0, -8, 8, -6, 6, 0, 0, 0] }
 const SHAKE_TRANSITION = { duration: 0.45, ease: 'easeInOut' } as const
 const SLIDE = { type: 'spring', stiffness: 170, damping: 20 } as const
 const DROP = { type: 'spring', stiffness: 240, damping: 16, delay: 0.45 } as const
+const LIFT = { scale: 1.15, zIndex: 50, cursor: 'grabbing' } as const
+
+/** Client-space pointer position of a drag event. */
+export type DragPoint = { x: number; y: number }
 
 interface Props {
   id: VegId
@@ -18,20 +23,50 @@ interface Props {
   reduced: boolean
   /** Icon diameter: px or a CSS length (scales with the price row). */
   size: number | string
-  /** Hide the name pill (crowded row); the icon keeps its accessible name. */
+  /** Crowded row: only the move chip beside the icon (the icon keeps its accessible name). */
   compact?: boolean
+  /** Today's move against the reference price (null before the game). */
+  move?: PriceMove | null
+  /** Host only: the token can be dragged to another price row. */
+  draggable?: boolean
+  onDragMove?: (point: DragPoint) => void
+  onDrop?: (point: DragPoint) => void
 }
 
+const clientPoint = (info: PanInfo): DragPoint => ({
+  x: info.point.x - window.scrollX,
+  y: info.point.y - window.scrollY,
+})
+
 /** A vegetable token on the price track; moves between rows via shared layoutId. */
-export function VegToken({ id, crashed, crashKey, reduced, size, compact = false }: Props) {
+export function VegToken({
+  id,
+  crashed,
+  crashKey,
+  reduced,
+  size,
+  compact = false,
+  move = null,
+  draggable = false,
+  onDragMove,
+  onDrop,
+}: Props) {
   const veg = VEGETABLES[id]
   return (
     <motion.div
       layoutId={`veg-token-${id}`}
       layout="position"
       transition={{ layout: reduced ? { duration: 0 } : crashed ? DROP : SLIDE }}
-      className="relative flex shrink-0 items-center"
-      style={{ zIndex: crashed ? 20 : 10 }}
+      className={`relative flex shrink-0 items-center ${draggable ? 'cursor-grab' : ''}`}
+      style={{ zIndex: crashed ? 20 : 10, touchAction: draggable ? 'none' : undefined }}
+      drag={draggable}
+      dragSnapToOrigin
+      dragMomentum={false}
+      dragElastic={0.2}
+      whileDrag={LIFT}
+      onDrag={draggable ? (_, info) => onDragMove?.(clientPoint(info)) : undefined}
+      onDragEnd={draggable ? (_, info) => onDrop?.(clientPoint(info)) : undefined}
+      aria-roledescription={draggable ? 'kéo để đổi giá' : undefined}
     >
       <motion.div
         key={crashed && !reduced ? `crash-${crashKey}` : 'still'}
@@ -40,14 +75,32 @@ export function VegToken({ id, crashed, crashKey, reduced, size, compact = false
       >
         <VegIcon id={id} size={size} />
       </motion.div>
-      {!compact && (
+      {compact ? (
+        move && (
+          <span
+            className="-ml-2 rounded-full border-2 border-paper px-1.5 text-sm font-extrabold text-white tabular-nums shadow-sm"
+            style={{ background: TONE_COLOR[moveTone(move)] }}
+            aria-hidden
+          >
+            {formatMove(move)}
+          </span>
+        )
+      ) : (
         // Dark ink on cream for contrast; the vegetable colour is only an accent border.
         <span
-          className="-ml-2.5 rounded-r-full border-2 border-l-0 bg-paper py-0.5 pr-3 pl-4 text-base leading-tight font-bold whitespace-nowrap text-ink shadow-sm"
+          className="-ml-2.5 flex items-center gap-2 rounded-r-full border-2 border-l-0 bg-paper py-0.5 pr-2 pl-4 text-base leading-tight font-bold whitespace-nowrap text-ink shadow-sm"
           style={{ borderColor: veg.color }}
           aria-hidden
         >
           {veg.name}
+          {move && (
+            <span
+              className="rounded-full px-1.5 text-sm font-extrabold text-white tabular-nums"
+              style={{ background: TONE_COLOR[moveTone(move)] }}
+            >
+              {formatMove(move)}
+            </span>
+          )}
         </span>
       )}
     </motion.div>

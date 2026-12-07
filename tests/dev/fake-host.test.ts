@@ -12,12 +12,13 @@ const initial = (): FakeRoomState => ({
     prices: { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
     crash_to: 0,
     last_crashes: null,
+    history: [],
     version: 1,
     updated_at: '',
   },
   prevRoom: null,
   players: [],
-  history: [],
+  undoStack: [],
   hostValid: true,
   seq: 0,
 })
@@ -86,7 +87,9 @@ describe('fakeHostAction (dev preview)', () => {
     s = fakeHostAction(s, { type: 'start' })
     s = fakeHostAction(s, { type: 'newGame' })
     expect(s.room.status).toBe('setup')
-    expect(s.history).toEqual([])
+    expect(s.undoStack).toEqual([])
+    expect(s.room.history).toEqual([])
+    expect(s.room.prices).toEqual(zeroRecord())
     expect(s.players).toHaveLength(1)
     expect(s.players[0].name).toBe('An')
     expect(s.players[0].counts).toEqual(zeroRecord())

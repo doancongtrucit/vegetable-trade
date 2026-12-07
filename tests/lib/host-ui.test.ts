@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_PRICE } from '@/game/engine'
-import { cyclePrice, errorCode, hostErrorMessage, stepValue } from '@/lib/host-ui'
+import { cyclePrice, errorCode, hostErrorMessage, moveVegAction, stepValue } from '@/lib/host-ui'
 
 const prices = { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 }
 
@@ -45,5 +45,31 @@ describe('hostErrorMessage', () => {
   })
   it('has a generic fallback', () => {
     expect(hostErrorMessage('HTTP_500')).toMatch(/thử lại/)
+  })
+})
+
+describe('moveVegAction (drag & drop on the track)', () => {
+  const prices = { tomato: 1, carrot: 2, cabbage: 3, corn: 4, eggplant: 5 }
+
+  it('sets the starting price during setup', () => {
+    expect(moveVegAction({ status: 'setup', prices }, 'corn', 0)).toEqual({
+      type: 'setPrices',
+      prices: { ...prices, corn: 0 },
+    })
+  })
+
+  it('is a manual edit while playing or finished', () => {
+    for (const status of ['playing', 'finished'] as const) {
+      expect(moveVegAction({ status, prices }, 'tomato', 5)).toEqual({
+        type: 'manual',
+        prices: { ...prices, tomato: 5 },
+      })
+    }
+  })
+
+  it('returns null for the same level or a level off the track', () => {
+    expect(moveVegAction({ status: 'playing', prices }, 'carrot', 2)).toBeNull()
+    expect(moveVegAction({ status: 'playing', prices }, 'carrot', 6)).toBeNull()
+    expect(moveVegAction({ status: 'playing', prices }, 'carrot', -1)).toBeNull()
   })
 })

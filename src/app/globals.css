@@ -72,3 +72,30 @@ body {
   box-shadow: 0 6px 16px rgb(20 10 2 / 0.4);
   color: var(--paper);
 }
+
+/* Stock-exchange ticker tape: the list is rendered twice and scrolls by half its width. */
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ticker-track {
+  animation: ticker-scroll 28s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+}
+
+/* Dark "trading terminal" panel for the ticker and the price chart. */
+.market-panel {
+  background: linear-gradient(180deg, #14161c, #0c0d11);
+  border: 2px solid rgb(255 225 180 / 0.25);
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgb(20 10 2 / 0.45);
+  color: #e5e7eb;
+}

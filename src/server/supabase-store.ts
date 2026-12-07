@@ -5,7 +5,8 @@ import type { EventRow, PlayerRow, RoomRow, RoomSecrets, RoomStore } from './sto
 
 type RoomPatch = Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>
 
-const ROOM_COLS = 'id, code, status, round, prices, crash_to, last_crashes, version, updated_at'
+const ROOM_COLS =
+  'id, code, status, round, prices, crash_to, last_crashes, history, version, updated_at'
 const PLAYER_COLS = 'id, room_id, name, counts, updated_at'
 
 function fail(op: string, error: { message: string }): never {
