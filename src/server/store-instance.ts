@@ -1,3 +1,4 @@
+import 'server-only'
 import { SupabaseStore } from './supabase-store'
 import { supabaseAdmin } from './supabase-admin'
 

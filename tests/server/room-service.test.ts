@@ -244,6 +244,18 @@ describe('players', () => {
     expect(await code(joinAsPlayer(store, 'RAU-xxxx', 'An'))).toBe('NOT_FOUND')
   })
 
+  it('rejects empty player patches', async () => {
+    const { player, playerToken } = await joinAsPlayer(store, roomCode, 'An')
+    expect(await code(updateOwnPlayer(store, roomCode, player.id, playerToken, {}))).toBe(
+      'BAD_REQUEST',
+    )
+    expect(
+      await code(
+        hostAction(store, roomCode, token, { type: 'updatePlayer', playerId: player.id }),
+      ),
+    ).toBe('BAD_REQUEST')
+  })
+
   it('updateOwnPlayer validates counts and token', async () => {
     const { player, playerToken } = await joinAsPlayer(store, roomCode, 'An')
     const ok = await updateOwnPlayer(store, roomCode, player.id, playerToken, {

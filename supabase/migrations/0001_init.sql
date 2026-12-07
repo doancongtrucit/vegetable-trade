@@ -3,7 +3,8 @@
 create extension if not exists pgcrypto;
 
 create or replace function set_updated_at() returns trigger
-language plpgsql as $$
+language plpgsql
+set search_path = public as $$
 begin
   new.updated_at = now();
   return new;
@@ -103,7 +104,8 @@ create or replace function room_update_with_event(
   p_patch jsonb,
   p_event jsonb
 ) returns setof room_events
-language plpgsql as $$
+language plpgsql
+set search_path = public as $$
 declare
   n int;
 begin
@@ -140,7 +142,8 @@ create or replace function room_update_and_mark_undone(
   p_patch jsonb,
   p_event_id uuid
 ) returns boolean
-language plpgsql as $$
+language plpgsql
+set search_path = public as $$
 declare
   n int;
 begin
@@ -164,3 +167,9 @@ begin
   return true;
 end;
 $$;
+
+-- Only the server (service role) may call the atomic write functions.
+revoke execute on function room_update_with_event(uuid, int, jsonb, jsonb) from public, anon, authenticated;
+revoke execute on function room_update_and_mark_undone(uuid, int, jsonb, uuid) from public, anon, authenticated;
+grant execute on function room_update_with_event(uuid, int, jsonb, jsonb) to service_role;
+grant execute on function room_update_and_mark_undone(uuid, int, jsonb, uuid) to service_role;

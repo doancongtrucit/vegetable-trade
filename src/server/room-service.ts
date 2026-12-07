@@ -212,6 +212,9 @@ export async function hostAction(
       const patch: { name?: string; counts?: VegRecord } = {}
       if (action.name !== undefined) patch.name = checkName(action.name)
       if (action.counts !== undefined) patch.counts = checkCounts(action.counts)
+      if (patch.name === undefined && patch.counts === undefined) {
+        throw new GameError('BAD_REQUEST', 'empty patch')
+      }
       await store.updatePlayer(action.playerId, patch)
       return room
     }
@@ -252,5 +255,8 @@ export async function updateOwnPlayer(
   const clean: { name?: string; counts?: VegRecord } = {}
   if (patch.name !== undefined) clean.name = checkName(patch.name)
   if (patch.counts !== undefined) clean.counts = checkCounts(patch.counts)
+  if (clean.name === undefined && clean.counts === undefined) {
+    throw new GameError('BAD_REQUEST', 'empty patch')
+  }
   return store.updatePlayer(player.id, clean)
 }
