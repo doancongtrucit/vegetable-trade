@@ -1,16 +1,19 @@
+// 'cabbage' is the stored id of Súp lơ (broccoli): the id lives in the database
+// (jsonb keys, column defaults), so only the display name changed.
 export type VegId = 'tomato' | 'carrot' | 'cabbage' | 'corn' | 'eggplant'
 
-export const VEG_IDS: readonly VegId[] = ['tomato', 'carrot', 'cabbage', 'corn', 'eggplant']
+/** Display order: same order as the price cards on the table. */
+export const VEG_IDS: readonly VegId[] = ['corn', 'eggplant', 'carrot', 'tomato', 'cabbage']
 
 export type VegRecord = Record<VegId, number>
 
-// Placeholder display names/colors: edit here only.
-export const VEGETABLES: Record<VegId, { name: string; color: string; emoji: string }> = {
-  tomato: { name: 'Cà chua', color: '#ef4444', emoji: '🍅' },
-  carrot: { name: 'Cà rốt', color: '#f97316', emoji: '🥕' },
-  cabbage: { name: 'Bắp cải', color: '#22c55e', emoji: '🥬' },
-  corn: { name: 'Bắp', color: '#eab308', emoji: '🌽' },
-  eggplant: { name: 'Cà tím', color: '#a855f7', emoji: '🍆' },
+/** Names and card colours as printed on the game's vegetable cards. */
+export const VEGETABLES: Record<VegId, { name: string; color: string }> = {
+  corn: { name: 'Ngô', color: '#f2b705' },
+  eggplant: { name: 'Cà tím', color: '#7b3fa0' },
+  carrot: { name: 'Cà rốt', color: '#ec6a2c' },
+  tomato: { name: 'Cà chua', color: '#dc2a2f' },
+  cabbage: { name: 'Súp lơ', color: '#3f9a3c' },
 }
 
 export function zeroRecord(): VegRecord {

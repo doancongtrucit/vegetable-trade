@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { VEG_IDS, VEGETABLES, zeroRecord } from '@/game/vegetables'
 
 describe('vegetables config', () => {
-  it('has 5 unique vegetable ids in the expected order', () => {
+  it('has 5 unique vegetable ids in card-table order', () => {
     expect(VEG_IDS).toHaveLength(5)
     expect(new Set(VEG_IDS).size).toBe(5)
-    expect([...VEG_IDS]).toEqual(['tomato', 'carrot', 'cabbage', 'corn', 'eggplant'])
+    expect([...VEG_IDS]).toEqual(['corn', 'eggplant', 'carrot', 'tomato', 'cabbage'])
   })
 
   it('has a display entry with a non-empty name for every id', () => {
     for (const id of VEG_IDS) {
       expect(VEGETABLES[id].name.length).toBeGreaterThan(0)
       expect(VEGETABLES[id].color.length).toBeGreaterThan(0)
-      expect(VEGETABLES[id].emoji.length).toBeGreaterThan(0)
+      expect(VEGETABLES[id].color).toMatch(/^#[0-9a-f]{6}$/)
     }
   })
 

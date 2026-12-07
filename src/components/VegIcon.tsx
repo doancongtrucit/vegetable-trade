@@ -1,13 +1,14 @@
+import { VegArt } from '@/components/VegArt'
 import { VEGETABLES, type VegId } from '@/game/vegetables'
 
 interface Props {
   id: VegId
-  /** Diameter in px, or any CSS length (e.g. `min(64px, 70cqh)`) to scale with a container. */
+  /** Width/height in px, or any CSS length (e.g. `min(64px, 70cqh)`) to scale with a container. */
   size?: number | string
   className?: string
 }
 
-/** Round colored chip with the vegetable's emoji (original CSS art, no images). */
+/** Mini vegetable card: card-coloured tile with a white border and the vegetable drawing. */
 export function VegIcon({ id, size = 40, className = '' }: Props) {
   const veg = VEGETABLES[id]
   // Border/shadow thickness: proportional for numeric sizes, a fixed 3px for CSS lengths.
@@ -17,18 +18,16 @@ export function VegIcon({ id, size = 40, className = '' }: Props) {
     <span
       role="img"
       aria-label={veg.name}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[24%] ${className}`}
       style={{
         width: size,
         height: size,
-        fontSize: typeof size === 'number' ? size * 0.55 : `calc(${size} * 0.55)`,
-        lineHeight: 1,
-        background: `radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55), transparent 55%), ${veg.color}`,
-        boxShadow: `inset 0 -${px(1 / 14, 2)} 0 rgb(0 0 0 / 0.22), 0 2px 4px rgb(0 0 0 / 0.3)`,
-        border: `${px(1 / 24, 2)} solid rgb(255 255 255 / 0.75)`,
+        background: `radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.35), transparent 60%), ${veg.color}`,
+        boxShadow: `inset 0 -${px(1 / 14, 2)} 0 rgb(0 0 0 / 0.2), 0 2px 4px rgb(0 0 0 / 0.3)`,
+        border: `${px(1 / 20, 2)} solid #fff`,
       }}
     >
-      {veg.emoji}
+      <VegArt id={id} />
     </span>
   )
 }
