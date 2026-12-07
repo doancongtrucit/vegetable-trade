@@ -1,4 +1,10 @@
-import { applyIncrements, MAX_INCREMENT, MAX_PRICE, type CrashTo } from '@/game/engine'
+import {
+  applyIncrements,
+  MAX_INCREMENT,
+  stepPrice,
+  type CrashTo,
+  type PriceRules,
+} from '@/game/engine'
 import { VEG_IDS, zeroRecord, type VegId, type VegRecord } from '@/game/vegetables'
 
 export type PadAction =
@@ -21,14 +27,22 @@ export function padReducer(state: VegRecord, action: PadAction): VegRecord {
 }
 
 /**
- * +1 steps that take a price from `from` to `to` this round. Prices only rise, so a lower
- * target means passing the ceiling and crashing to `crashTo` first. Null when unreachable
- * (a target below the crash price).
+ * Fewest +1 steps that take a price from `from` to `to` this round. Prices only rise, so a
+ * lower target means passing the ceiling and crashing to `crashTo` first. Null when
+ * unreachable: below the crash price, the skipped 4 in market mode, or lower with a tornado.
  */
-export function stepsTo(from: number, to: number, crashTo: CrashTo): number | null {
-  if (to >= from) return to - from
-  if (to < crashTo) return null
-  return MAX_PRICE - from + 1 + (to - crashTo)
+export function stepsTo(
+  from: number,
+  to: number,
+  crashTo: CrashTo,
+  rules: PriceRules = {},
+): number | null {
+  let p = from
+  for (let n = 0; n <= MAX_INCREMENT; n++) {
+    if (p === to) return n
+    p = stepPrice(p, crashTo, rules).price
+  }
+  return null
 }
 
 export const hasIncrements = (inc: VegRecord): boolean => VEG_IDS.some((id) => inc[id] > 0)
@@ -44,8 +58,9 @@ export function previewRound(
   prices: VegRecord,
   inc: VegRecord,
   crashTo: CrashTo,
+  rules: PriceRules = {},
 ): Record<VegId, PreviewCell> {
-  const { prices: next, crashes } = applyIncrements(prices, inc, crashTo)
+  const { prices: next, crashes } = applyIncrements(prices, inc, crashTo, rules)
   const out = {} as Record<VegId, PreviewCell>
   for (const id of VEG_IDS) out[id] = { from: prices[id], to: next[id], crashes: crashes[id] }
   return out

@@ -61,17 +61,25 @@ export const clearPlayer = (code: string): void => remove(`vs:player:${code}`)
  * The host's round being entered (not yet confirmed), so a reload or a sleeping tablet does
  * not lose it. One per room, tagged with the round it belongs to.
  */
-export function getStagedRound(code: string, round: string): VegRecord | null {
+export interface StagedRound {
+  inc: VegRecord
+  /** "Lốc xoáy" switched on for this round. */
+  tornado: boolean
+}
+
+export function getStagedRound(code: string, round: string): StagedRound | null {
   const raw = read(`vs:stage:${code}`)
   if (!raw) return null
   try {
-    const v = JSON.parse(raw) as { round?: unknown; inc?: unknown } | null
-    if (v && v.round === round && isValidIncrements(v.inc)) return v.inc
+    const v = JSON.parse(raw) as { round?: unknown; inc?: unknown; tornado?: unknown } | null
+    if (v && v.round === round && isValidIncrements(v.inc)) {
+      return { inc: v.inc, tornado: v.tornado === true }
+    }
   } catch {
     // corrupt value
   }
   return null
 }
-export const setStagedRound = (code: string, round: string, inc: VegRecord): void =>
-  write(`vs:stage:${code}`, JSON.stringify({ round, inc }))
+export const setStagedRound = (code: string, round: string, staged: StagedRound): void =>
+  write(`vs:stage:${code}`, JSON.stringify({ round, ...staged }))
 export const clearStagedRound = (code: string): void => remove(`vs:stage:${code}`)

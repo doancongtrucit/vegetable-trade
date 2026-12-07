@@ -65,8 +65,8 @@ describe('staged round', () => {
 
   it('round-trips per room round and clears', () => {
     expect(getStagedRound('ABC', 'r1:2')).toBeNull()
-    setStagedRound('ABC', 'r1:2', inc)
-    expect(getStagedRound('ABC', 'r1:2')).toEqual(inc)
+    setStagedRound('ABC', 'r1:2', { inc, tornado: true })
+    expect(getStagedRound('ABC', 'r1:2')).toEqual({ inc, tornado: true })
     // another round of the same room: nothing staged there
     expect(getStagedRound('ABC', 'r1:3')).toBeNull()
     clearStagedRound('ABC')
@@ -74,10 +74,15 @@ describe('staged round', () => {
   })
 
   it('keeps only one round per room', () => {
-    setStagedRound('ABC', 'r1:2', inc)
-    setStagedRound('ABC', 'r1:3', { ...inc, tomato: 1 })
+    setStagedRound('ABC', 'r1:2', { inc, tornado: false })
+    setStagedRound('ABC', 'r1:3', { inc: { ...inc, tomato: 1 }, tornado: false })
     expect(getStagedRound('ABC', 'r1:2')).toBeNull()
-    expect(getStagedRound('ABC', 'r1:3')?.tomato).toBe(1)
+    expect(getStagedRound('ABC', 'r1:3')?.inc.tomato).toBe(1)
+  })
+
+  it('reads a value saved before the tornado existed as no tornado', () => {
+    localStorage.setItem('vs:stage:ABC', JSON.stringify({ round: 'r1:2', inc }))
+    expect(getStagedRound('ABC', 'r1:2')).toEqual({ inc, tornado: false })
   })
 
   it('ignores a corrupt or out-of-range value', () => {

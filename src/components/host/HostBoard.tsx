@@ -26,6 +26,8 @@ export function HostBoard({ backend, ...board }: Props) {
   // The board sits in the middle of the table for the whole game: keep the screen on.
   useWakeLock(Boolean(room))
   const [inc, dispatch] = useReducer(padReducer, undefined, zeroRecord)
+  // "Lốc xoáy" played this round: nothing crashes (sent with "Xác nhận vòng").
+  const [tornado, setTornado] = useState(false)
 
   // A new round (confirmed, undone, new game) starts with what this device saved for it, if
   // anything (a reload or a sleeping tablet keeps the round being entered), else nothing.
@@ -34,38 +36,44 @@ export function HostBoard({ backend, ...board }: Props) {
   if (seenRound !== roundKey) {
     setSeenRound(roundKey)
     const saved = room?.status === 'playing' ? getStagedRound(code, roundKey) : null
-    if (saved) VEG_IDS.forEach((id) => dispatch({ type: 'set', id, value: saved[id] }))
+    if (saved) VEG_IDS.forEach((id) => dispatch({ type: 'set', id, value: saved.inc[id] }))
     else dispatch({ type: 'reset' })
+    setTornado(saved?.tornado ?? false)
   }
 
   useEffect(() => {
     if (!roundKey || seenRound !== roundKey) return
-    if (hasIncrements(inc)) setStagedRound(code, roundKey, inc)
+    if (hasIncrements(inc) || tornado) setStagedRound(code, roundKey, { inc, tornado })
     else clearStagedRound(code)
-  }, [code, roundKey, seenRound, inc])
+  }, [code, roundKey, seenRound, inc, tornado])
 
   const playing = room?.status === 'playing'
   const prices = room?.prices
   const crashTo = room?.crash_to
+  const market = room?.market_mode ?? false
   const staged = useMemo(() => {
     if (!playing || !prices || crashTo === undefined || !hasIncrements(inc)) return null
     return {
-      prices: applyIncrements(prices, inc, crashTo).prices,
+      prices: applyIncrements(prices, inc, crashTo, { market, tornado }).prices,
       ids: VEG_IDS.filter((id) => inc[id] > 0),
     }
-  }, [playing, prices, crashTo, inc])
+  }, [playing, prices, crashTo, market, tornado, inc])
 
   const onMoveVeg =
     backend.isHost && room
       ? async (id: VegId, level: number) => {
-          const move = moveVegAction(room, id, level)
+          const move = moveVegAction(room, id, level, tornado)
           if (!move) return null
           if (move.kind === 'stage') {
             dispatch({ type: 'set', id, value: move.steps })
             return null
           }
           if (move.kind === 'unreachable') {
-            runner.showToast(`Rau sập về ${room.crash_to}, không xuống được giá ${level}`)
+            runner.showToast(
+              tornado
+                ? `Vòng có lốc xoáy không sập giá, không xuống được giá ${level}`
+                : `Rau sập về ${room.crash_to}, không xuống được giá ${level}`,
+            )
             return 'UNREACHABLE'
           }
           return runner.run(move.action)
@@ -82,6 +90,8 @@ export function HostBoard({ backend, ...board }: Props) {
           runner={runner}
           increments={inc}
           dispatchIncrements={dispatch}
+          tornado={tornado}
+          onTornado={setTornado}
         />
       )}
     </BoardView>

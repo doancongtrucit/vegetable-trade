@@ -73,13 +73,17 @@ export function fakeHostAction(
         history: [prices],
         total_rounds: totalRounds,
         turn_order: [...turnOrder],
+        market_mode: action.marketMode === true,
       })
     }
     case 'confirmRound': {
       need(room, 'playing')
       if (!isValidIncrements(action.increments)) fail('BAD_REQUEST')
       if (action.expectedVersion !== room.version) fail('CONFLICT')
-      const { prices, crashes } = applyIncrements(room.prices, action.increments, room.crash_to)
+      const { prices, crashes } = applyIncrements(room.prices, action.increments, room.crash_to, {
+        market: room.market_mode,
+        tornado: action.tornado === true,
+      })
       const round = room.round + 1
       const status = round >= room.total_rounds ? 'finished' : 'playing'
       const history = pushRound(room.history, room.prices, prices)
@@ -88,7 +92,7 @@ export function fakeHostAction(
     }
     case 'manual': {
       need(room, 'playing', 'finished')
-      if (!isValidPrices(action.prices)) fail('BAD_REQUEST')
+      if (!isValidPrices(action.prices, room.market_mode)) fail('BAD_REQUEST')
       const next = bump(s, {
         prices: action.prices,
         history: replaceLast(room.history, action.prices),

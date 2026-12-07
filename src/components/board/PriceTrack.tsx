@@ -3,19 +3,23 @@
 import { LayoutGroup, motion } from 'motion/react'
 import { useRef, useState } from 'react'
 import { VegIcon } from '@/components/VegIcon'
-import { MAX_PRICE, MIN_PRICE } from '@/game/engine'
+import { MAX_PRICE, MIN_PRICE, priceLevels } from '@/game/engine'
 import { VEG_IDS, VEGETABLES, type VegId, type VegRecord } from '@/game/vegetables'
 import { priceMove, TONE_COLOR } from '@/lib/market'
 import { type DragPoint, VegToken } from './VegToken'
 
 /** Top row is MAX_PRICE, bottom row is 0: rising prices slide up, crashes fall down. */
-const LEVELS = Array.from({ length: MAX_PRICE + 1 }, (_, i) => MAX_PRICE - i)
+const LEVELS = priceLevels(false).reverse()
+/** "Biến động thị trường": no row 4. */
+const MARKET_LEVELS = priceLevels(true).reverse()
 const BANNER = { opacity: [0, 1, 1, 0], scale: [0.6, 1.12, 1, 0.95] }
 const BANNER_REDUCED = { opacity: [0, 1, 1, 0] }
 const BANNER_TRANSITION = { duration: 1.2, times: [0, 0.15, 0.82, 1] }
 
 interface Props {
   prices: VegRecord
+  /** "Biến động thị trường": the track has no row 4. */
+  market?: boolean
   /** Vegetables whose shown price is the host's not yet confirmed round (drag or pad). */
   staged?: VegId[]
   crashed: VegId[]
@@ -51,6 +55,7 @@ const COMPACT_AT = 4
 /** The 0–5 price ladder: six cream paper cards with each vegetable's token on its level. */
 export function PriceTrack({
   prices,
+  market = false,
   staged = [],
   crashed,
   crashKey,
@@ -101,7 +106,7 @@ export function PriceTrack({
   return (
     <div ref={trackRef} className="relative grid h-full min-h-0 grid-rows-6 gap-2">
       <LayoutGroup>
-        {LEVELS.map((level) => {
+        {(market ? MARKET_LEVELS : LEVELS).map((level) => {
           const here = VEG_IDS.filter((id) => shown[id] === level)
           const limit = level === MAX_PRICE ? 'ceiling' : level === MIN_PRICE ? 'floor' : null
           const target = dragging !== null && hoverLevel === level

@@ -14,9 +14,13 @@ import type { PlayerRow, RoomRow, RoomStatus, RoomStore } from './store'
 import { hash, newPin, newRoomCode, newToken } from './tokens'
 
 export type HostAction =
-  /** Every game starts at price 0; the host picks the rounds and the first-player order. */
-  | { type: 'start'; totalRounds: number; turnOrder: string[] }
-  | { type: 'confirmRound'; increments: VegRecord; expectedVersion: number }
+  /**
+   * Every game starts at price 0; the host picks the rounds, the first-player order and
+   * whether the "Biến động thị trường" track (no 4) is used.
+   */
+  | { type: 'start'; totalRounds: number; turnOrder: string[]; marketMode?: boolean }
+  /** `tornado`: a "Lốc xoáy" card was played this round, so nothing crashes. */
+  | { type: 'confirmRound'; increments: VegRecord; expectedVersion: number; tornado?: boolean }
   | { type: 'manual'; prices: VegRecord }
   | { type: 'undo' }
   | { type: 'setCrashTo'; value: CrashTo }
@@ -34,8 +38,8 @@ function pick(rec: VegRecord): VegRecord {
   return out
 }
 
-function checkPrices(x: unknown): VegRecord {
-  if (!isValidPrices(x)) throw new GameError('BAD_REQUEST', 'invalid prices')
+function checkPrices(x: unknown, market: boolean): VegRecord {
+  if (!isValidPrices(x, market)) throw new GameError('BAD_REQUEST', 'invalid prices')
   return pick(x)
 }
 
@@ -146,6 +150,7 @@ export async function createRoom(
       history: [],
       total_rounds: TOTAL_ROUNDS,
       turn_order: [],
+      market_mode: false,
     },
     { host_token_hash: hash(hostToken), pin_hash: hash(pin) },
   )
@@ -188,6 +193,9 @@ export async function hostAction(
       requireStatus(room, 'setup')
       const total_rounds = checkTotalRounds(action.totalRounds)
       const turn_order = await checkTurnOrder(store, room, action.turnOrder)
+      if (action.marketMode !== undefined && typeof action.marketMode !== 'boolean') {
+        throw new GameError('BAD_REQUEST', 'invalid market mode')
+      }
       const prices = zeroRecord()
       return writeRoom(store, room, {
         status: 'playing',
@@ -196,13 +204,17 @@ export async function hostAction(
         history: [prices],
         total_rounds,
         turn_order,
+        market_mode: action.marketMode === true,
       })
     }
     case 'confirmRound': {
       requireStatus(room, 'playing')
       const increments = checkIncrements(action.increments)
       if (action.expectedVersion !== room.version) throw new GameError('CONFLICT')
-      const { prices, crashes } = applyIncrements(room.prices, increments, room.crash_to)
+      const { prices, crashes } = applyIncrements(room.prices, increments, room.crash_to, {
+        market: room.market_mode,
+        tornado: action.tornado === true,
+      })
       const round = room.round + 1
       return writeRoomWithEvent(
         store,
@@ -220,7 +232,7 @@ export async function hostAction(
     }
     case 'manual': {
       requireStatus(room, 'playing', 'finished')
-      const prices = checkPrices(action.prices)
+      const prices = checkPrices(action.prices, room.market_mode)
       const history = replaceLast(room.history ?? [], prices)
       return writeRoomWithEvent(store, room, { prices, history }, {
         kind: 'manual',

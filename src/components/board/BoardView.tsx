@@ -95,6 +95,7 @@ export function BoardView({
         <div className="min-h-0 min-w-0 flex-1">
           <PriceTrack
             prices={staged?.prices ?? room.prices}
+            market={room.status !== 'setup' && room.market_mode}
             staged={staged?.ids}
             crashed={crashed}
             crashKey={room.version}

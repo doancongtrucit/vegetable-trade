@@ -26,6 +26,7 @@ const FAKE_ROOM: RoomRow = {
   ],
   total_rounds: 4,
   turn_order: ['p2', 'p1', 'p3', 'p4'],
+  market_mode: false,
   version: 1,
   updated_at: UPDATED,
 }

@@ -27,6 +27,9 @@ interface Props {
   /** The round being entered (owned by HostBoard: drag & drop on the track sets it too). */
   increments: VegRecord
   dispatchIncrements: Dispatch<PadAction>
+  /** "Lốc xoáy" for the round being entered (owned by HostBoard with the increments). */
+  tornado: boolean
+  onTornado: (on: boolean) => void
 }
 
 /**
@@ -40,6 +43,8 @@ export function HostPanel({
   runner,
   increments,
   dispatchIncrements,
+  tornado,
+  onTornado,
 }: Props) {
   const { run, pending, toast, showToast, dialog, setDialog } = runner
   const close = () => setDialog(null)
@@ -73,6 +78,8 @@ export function HostPanel({
         pending={pending}
         onUndo={() => void run({ type: 'undo' })}
         onOpen={setDialog}
+        tornado={tornado}
+        onTornado={onTornado}
       />
 
       {room.status === 'setup' && (
@@ -86,13 +93,15 @@ export function HostPanel({
         <IncrementPad
           prices={room.prices}
           crashTo={room.crash_to}
+          market={room.market_mode}
+          tornado={tornado}
           version={room.version}
           round={room.round + 1}
           inc={increments}
           dispatch={dispatchIncrements}
           pending={pending}
           onConfirm={(increments, expectedVersion) =>
-            run({ type: 'confirmRound', increments, expectedVersion })
+            run({ type: 'confirmRound', increments, expectedVersion, tornado })
           }
         />
       )}
@@ -109,6 +118,7 @@ export function HostPanel({
         <ManualPricesDialog
           room={room}
           increments={increments}
+          tornado={tornado}
           onStage={(next) => {
             for (const id of VEG_IDS) dispatchIncrements({ type: 'set', id, value: next[id] })
           }}

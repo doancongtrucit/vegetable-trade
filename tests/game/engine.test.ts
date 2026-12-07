@@ -5,6 +5,7 @@ import {
   isValidPrices,
   MAX_PRICE,
   MIN_PRICE,
+  priceLevels,
   randomInitialPrices,
   TOTAL_ROUNDS,
 } from '@/game/engine'
@@ -108,5 +109,36 @@ describe('isValidIncrements', () => {
     const { corn: _corn, ...missing } = zeroRecord()
     expect(isValidIncrements(missing)).toBe(false)
     expect(isValidIncrements(undefined)).toBe(false)
+  })
+})
+
+describe('market mode and tornado', () => {
+  const one = (price: number, steps: number, rules: Parameters<typeof applyIncrements>[3]) =>
+    applyIncrements(
+      { ...zeroRecord(), tomato: price },
+      { ...zeroRecord(), tomato: steps },
+      0,
+      rules,
+    )
+
+  it('market mode skips 4: 3 → 5, and 5 still crashes', () => {
+    expect(priceLevels(true)).toEqual([0, 1, 2, 3, 5])
+    expect(one(3, 1, { market: true }).prices.tomato).toBe(5)
+    expect(one(2, 2, { market: true }).prices.tomato).toBe(5)
+    expect(one(3, 2, { market: true })).toMatchObject({ prices: { tomato: 0 }, crashes: { tomato: 1 } })
+    expect(one(3, 1, {}).prices.tomato).toBe(4)
+  })
+
+  it('tornado: a price at the ceiling stays there, nothing crashes', () => {
+    expect(one(4, 3, { tornado: true })).toMatchObject({ prices: { tomato: 5 }, crashes: { tomato: 0 } })
+    expect(one(3, 2, { market: true, tornado: true }).prices.tomato).toBe(5)
+    expect(one(1, 2, { tornado: true }).prices.tomato).toBe(3)
+  })
+
+  it('isValidPrices rejects 4 in market mode only', () => {
+    const p = { tomato: 4, carrot: 5, cabbage: 0, corn: 1, eggplant: 3 }
+    expect(isValidPrices(p)).toBe(true)
+    expect(isValidPrices(p, true)).toBe(false)
+    expect(isValidPrices({ ...p, tomato: 2 }, true)).toBe(true)
   })
 })

@@ -10,6 +10,10 @@ import { hasIncrements, type PadAction, previewRound } from '@/lib/increment-pad
 interface Props {
   prices: VegRecord
   crashTo: CrashTo
+  /** "Biến động thị trường": the track skips 4. */
+  market: boolean
+  /** "Lốc xoáy" this round: nothing crashes. */
+  tornado: boolean
   version: number
   /** 1-based number of the round being entered. */
   round: number
@@ -30,6 +34,8 @@ const RESET_ON = new Set([null, 'CONFLICT', 'WRONG_STATUS'])
 export function IncrementPad({
   prices,
   crashTo,
+  market,
+  tornado,
   version,
   round,
   inc,
@@ -38,7 +44,7 @@ export function IncrementPad({
   onConfirm,
 }: Props) {
   const sending = useRef(false) // blocks a double tap before `pending` re-renders
-  const preview = previewRound(prices, inc, crashTo)
+  const preview = previewRound(prices, inc, crashTo, { market, tornado })
 
   async function confirm() {
     if (sending.current || !hasIncrements(inc)) return
@@ -117,11 +123,16 @@ export function IncrementPad({
       })}
       <button
         type="button"
-        className={`${BTN_PRIMARY} w-[168px] shrink-0 text-xl leading-tight`}
+        className={`${BTN_PRIMARY} relative w-[168px] shrink-0 text-xl leading-tight`}
         disabled={pending || !hasIncrements(inc)}
         onClick={() => void confirm()}
       >
         {pending ? 'Đang gửi…' : `Xác nhận vòng ${round}`}
+        {tornado && !pending && (
+          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-md border-2 border-white bg-amber-400 px-1.5 text-sm leading-4 font-extrabold whitespace-nowrap text-ink shadow">
+            🌪️ không sập
+          </span>
+        )}
       </button>
     </div>
   )

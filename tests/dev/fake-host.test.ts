@@ -15,6 +15,7 @@ const initial = (): FakeRoomState => ({
     history: [],
     total_rounds: 6,
     turn_order: [],
+    market_mode: false,
     version: 1,
     updated_at: '',
   },

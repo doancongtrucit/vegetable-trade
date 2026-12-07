@@ -156,6 +156,21 @@ describe('setup actions', () => {
     expect(room).toMatchObject({ status: 'finished', round: 2 })
   })
 
+  it('start with market mode; manual prices then cannot be 4', async () => {
+    const room = await hostAction(store, roomCode, token, { ...START, marketMode: true })
+    expect(room.market_mode).toBe(true)
+    expect((await store.getRoomByCode(roomCode))!.market_mode).toBe(true)
+    expect(
+      await code(hostAction(store, roomCode, token, { type: 'manual', prices: rec(4) })),
+    ).toBe('BAD_REQUEST')
+    const ok = await hostAction(store, roomCode, token, { type: 'manual', prices: rec(5, 3) })
+    expect(ok.prices).toEqual(rec(5, 3))
+  })
+
+  it('a new room is not in market mode', async () => {
+    expect((await store.getRoomByCode(roomCode))!.market_mode).toBe(false)
+  })
+
   it('setCrashTo validates', async () => {
     const room = await hostAction(store, roomCode, token, { type: 'setCrashTo', value: 1 })
     expect(room.crash_to).toBe(1)
@@ -194,6 +209,18 @@ describe('rounds', () => {
     expect(ev.before.tomato).toBe(4)
     expect(room.last_crashes).toEqual(rec(1))
     expect((await store.getRoomByCode(roomCode))!.last_crashes).toEqual(rec(1))
+  })
+
+  it('a tornado round does not crash: the price stays at the ceiling', async () => {
+    const r = await started() // tomato at 4
+    const room = await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(3),
+      expectedVersion: r.version,
+      tornado: true,
+    })
+    expect(room.prices.tomato).toBe(5)
+    expect(room.last_crashes).toEqual(rec())
   })
 
   it('last_crashes is cleared by undo, manual and setup writes', async () => {

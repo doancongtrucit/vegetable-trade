@@ -1,4 +1,4 @@
-import { MAX_PRICE } from '@/game/engine'
+import { priceLevels } from '@/game/engine'
 import type { VegId } from '@/game/vegetables'
 import type { HostAction } from '@/server/room-service'
 import type { RoomRow } from '@/server/store'
@@ -20,7 +20,10 @@ export type DragMove =
   | { kind: 'stage'; id: VegId; steps: number }
   /** Finished: an immediate manual (undoable) price edit. */
   | { kind: 'action'; action: HostAction }
-  /** Playing: the row is below the crash price, no number of +1 steps reaches it. */
+  /**
+   * Playing: no number of +1 steps reaches the row (below the crash price, or lower than
+   * now during a tornado round).
+   */
   | { kind: 'unreachable' }
 
 /**
@@ -29,14 +32,16 @@ export type DragMove =
  * changes, and in setup (every game starts at price 0).
  */
 export function moveVegAction(
-  room: Pick<RoomRow, 'status' | 'prices' | 'crash_to'>,
+  room: Pick<RoomRow, 'status' | 'prices' | 'crash_to' | 'market_mode'>,
   id: VegId,
   level: number,
+  tornado = false,
 ): DragMove | null {
   if (room.status === 'setup') return null
-  if (!Number.isInteger(level) || level < 0 || level > MAX_PRICE) return null
+  if (!priceLevels(room.market_mode).includes(level)) return null
   if (room.status === 'playing') {
-    const steps = stepsTo(room.prices[id], level, room.crash_to)
+    const rules = { market: room.market_mode, tornado }
+    const steps = stepsTo(room.prices[id], level, room.crash_to, rules)
     return steps === null ? { kind: 'unreachable' } : { kind: 'stage', id, steps }
   }
   if (room.prices[id] === level) return null

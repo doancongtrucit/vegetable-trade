@@ -26,6 +26,7 @@ const ARROW =
 export function StartDialog({ players, pending, run, onClose }: Props) {
   const [rounds, setRounds] = useState(defaultRounds(players.length))
   const [order, setOrder] = useState(players.map((p) => p.id))
+  const [market, setMarket] = useState(false)
   const byId = new Map(players.map((p) => [p.id, p]))
   // Players who left drop out; players who joined while the dialog was open go last.
   const ids = [
@@ -40,7 +41,8 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
       .join(', ')
 
   async function start() {
-    if ((await run({ type: 'start', totalRounds: rounds, turnOrder: ids })) === null) onClose()
+    const action = { type: 'start', totalRounds: rounds, turnOrder: ids, marketMode: market } as const
+    if ((await run(action)) === null) onClose()
   }
 
   return (
@@ -58,6 +60,28 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
           label="số người chơi"
           onChange={setRounds}
         />
+      </section>
+
+      <section className="mb-5 flex items-center gap-3 rounded-xl bg-white/60 px-3 py-2">
+        <div className="flex-1">
+          <h3 className="text-xl font-bold">Biến động thị trường</h3>
+          <p className="text-sm text-ink-soft">Bỏ giá 4: giá 3 lên thẳng 5.</p>
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label="Biến động thị trường">
+          {[true, false].map((v) => (
+            <button
+              key={String(v)}
+              type="button"
+              aria-pressed={market === v}
+              onClick={() => setMarket(v)}
+              className={`rounded-xl border-2 px-4 py-2 text-lg font-bold ${
+                market === v ? 'border-green-700 bg-green-700 text-white' : 'border-paper-edge bg-white text-ink'
+              }`}
+            >
+              {v ? 'Bật' : 'Tắt'}
+            </button>
+          ))}
+        </div>
       </section>
 
       <h3 className="mb-2 text-xl font-bold">Thứ tự đi trước</h3>

@@ -34,7 +34,12 @@ describe('hostErrorMessage', () => {
 
 describe('moveVegAction (drag & drop on the track)', () => {
   const prices = { tomato: 1, carrot: 2, cabbage: 3, corn: 4, eggplant: 5 }
-  const room = (status: 'setup' | 'playing' | 'finished') => ({ status, prices, crash_to: 0 as const })
+  const room = (status: 'setup' | 'playing' | 'finished') => ({
+    status,
+    prices,
+    crash_to: 0 as const,
+    market_mode: false,
+  })
 
   it('does nothing during setup: every game starts at price 0', () => {
     expect(moveVegAction(room('setup'), 'corn', 0)).toBeNull()
@@ -65,5 +70,16 @@ describe('moveVegAction (drag & drop on the track)', () => {
   it('returns null for a level off the track', () => {
     expect(moveVegAction(room('playing'), 'carrot', 6)).toBeNull()
     expect(moveVegAction(room('playing'), 'carrot', -1)).toBeNull()
+  })
+
+  it('market mode: row 4 does not exist, 3 → 5 is one step', () => {
+    const market = { ...room('playing'), market_mode: true }
+    expect(moveVegAction(market, 'cabbage', 4)).toBeNull()
+    expect(moveVegAction(market, 'cabbage', 5)).toEqual({ kind: 'stage', id: 'cabbage', steps: 1 })
+  })
+
+  it('tornado round: a lower row is unreachable (nothing crashes)', () => {
+    expect(moveVegAction(room('playing'), 'corn', 1, true)).toEqual({ kind: 'unreachable' })
+    expect(moveVegAction(room('playing'), 'corn', 5, true)).toEqual({ kind: 'stage', id: 'corn', steps: 1 })
   })
 })

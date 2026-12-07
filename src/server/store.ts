@@ -18,6 +18,8 @@ export interface RoomRow {
   total_rounds: number
   /** Player ids in first-player order: round r is led by turn_order[(r - 1) % length]. */
   turn_order: string[]
+  /** "Biến động thị trường", chosen at start: the price track skips 4 (3 → 5). */
+  market_mode: boolean
   version: number
   updated_at: string
 }
@@ -26,7 +28,15 @@ export interface RoomRow {
 export type RoomPatch = Partial<
   Pick<
     RoomRow,
-    'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history' | 'total_rounds' | 'turn_order'
+    | 'status'
+    | 'round'
+    | 'prices'
+    | 'crash_to'
+    | 'last_crashes'
+    | 'history'
+    | 'total_rounds'
+    | 'turn_order'
+    | 'market_mode'
   >
 >
 

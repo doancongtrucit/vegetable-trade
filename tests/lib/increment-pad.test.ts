@@ -63,6 +63,19 @@ describe('stepsTo', () => {
   it('is null when the target cannot be reached (below the crash price)', () => {
     expect(stepsTo(3, 0, 1)).toBeNull()
   })
+
+  it('market mode: 3 → 5 is one step, 4 cannot be reached', () => {
+    expect(stepsTo(3, 5, 0, { market: true })).toBe(1)
+    expect(stepsTo(2, 4, 0, { market: true })).toBeNull()
+    // 3 → 5 → crash to 0 → 1
+    expect(stepsTo(3, 1, 0, { market: true })).toBe(3)
+  })
+
+  it('tornado: no lower target (nothing crashes), the ceiling stays reachable', () => {
+    expect(stepsTo(4, 2, 0, { tornado: true })).toBeNull()
+    expect(stepsTo(5, 5, 0, { tornado: true })).toBe(0)
+    expect(stepsTo(3, 5, 0, { tornado: true })).toBe(2)
+  })
 })
 
 describe('hasIncrements', () => {
