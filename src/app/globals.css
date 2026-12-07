@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/*
+ * The board fills exactly one screen only where it all fits (a tablet in landscape). Shorter
+ * or narrower screens (iPad with Safari's tab bar, phones) scroll instead of squeezing the
+ * track and letting panels overlap. `wide`: room for the side column next to the track.
+ */
+@custom-variant fit (@media (min-width: 1000px) and (min-height: 680px));
+@custom-variant wide (@media (min-width: 700px));
+/* Full-size round pad (narrower tablets get compact cards so the pad stays one row). */
+@custom-variant pad (@media (min-width: 1150px));
+
 :root {
   --wood-dark: #5b3a1e;
   --wood-mid: #8a5a2f;

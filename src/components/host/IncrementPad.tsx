@@ -58,21 +58,23 @@ export function IncrementPad({
   }
 
   return (
-    <div className="flex items-stretch gap-2">
+    // One row on a tablet (compact under 1150px wide); on narrower screens the cards wrap (each keeps room for its buttons)
+    // and the confirm button takes the rest of the last row.
+    <div className="flex flex-wrap items-stretch gap-x-2 gap-y-3">
       {VEG_IDS.map((id) => {
         const veg = VEGETABLES[id]
         const p = preview[id]
         const n = inc[id]
         return (
-          <div key={id} className="relative flex min-w-0 flex-1 rounded-2xl bg-paper text-ink shadow-md">
+          <div key={id} className="relative flex min-w-0 flex-[1_1_150px] rounded-2xl pad:flex-[1_1_176px] bg-paper text-ink shadow-md">
             {/* No name text (too narrow on a tablet): the card icon says which vegetable. */}
             <div
-              className="flex min-w-0 flex-1 items-center gap-1 py-1.5 pl-1.5"
+              className="flex min-w-0 flex-1 items-center gap-0.5 py-1.5 pl-1 pad:gap-1 pad:pl-1.5"
               role="group"
               aria-label={`${veg.name}: ${p.from}${n > 0 ? ` lên ${p.to}` : ''}${p.crashes > 0 ? ', sẽ sập' : ''}`}
             >
               <span className="relative shrink-0">
-                <VegIcon id={id} size={44} />
+                <VegIcon id={id} size={40} />
                 {p.crashes > 0 && (
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-md border border-white bg-crash px-1 text-[11px] leading-4 font-extrabold whitespace-nowrap text-white">
                     SẬP{p.crashes > 1 ? `×${p.crashes}` : ''}
@@ -80,7 +82,7 @@ export function IncrementPad({
                 )}
               </span>
               <span
-                className="font-display min-w-0 text-2xl leading-none font-extrabold whitespace-nowrap"
+                className="font-display min-w-0 text-xl leading-none pad:text-2xl font-extrabold whitespace-nowrap"
                 aria-hidden
               >
                 {p.from}
@@ -105,7 +107,7 @@ export function IncrementPad({
               onClick={() => dispatch({ type: 'remove', id })}
               disabled={pending || n === 0}
               aria-label={`Bớt ${veg.name}`}
-              className="w-10 shrink-0 border-l-2 border-paper-edge text-3xl font-extrabold active:bg-black/10 disabled:opacity-30"
+              className="w-8 shrink-0 border-l-2 border-paper-edge text-3xl font-extrabold active:bg-black/10 pad:w-10 disabled:opacity-30"
             >
               −
             </button>
@@ -114,7 +116,7 @@ export function IncrementPad({
               onClick={() => dispatch({ type: 'add', id })}
               disabled={pending || n >= MAX_INCREMENT}
               aria-label={`Thêm ${veg.name} (đã bấm ${n})`}
-              className="w-11 shrink-0 rounded-r-2xl bg-green-700 text-3xl font-extrabold text-white active:bg-green-800 disabled:opacity-40"
+              className="w-9 shrink-0 rounded-r-2xl pad:w-11 bg-green-700 text-3xl font-extrabold text-white active:bg-green-800 disabled:opacity-40"
             >
               +
             </button>
@@ -123,7 +125,7 @@ export function IncrementPad({
       })}
       <button
         type="button"
-        className={`${BTN_PRIMARY} relative w-[168px] shrink-0 text-xl leading-tight`}
+        className={`${BTN_PRIMARY} relative min-h-[60px] flex-[1_0_140px] text-lg leading-tight pad:flex-[1_0_168px] pad:text-xl`}
         disabled={pending || !hasIncrements(inc)}
         onClick={() => void confirm()}
       >

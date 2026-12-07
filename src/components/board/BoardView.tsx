@@ -68,8 +68,10 @@ export function BoardView({
   const slots = roundSlots(room, players)
 
   return (
-    <main className="wood-table flex h-dvh min-h-0 flex-none flex-col gap-3 overflow-hidden p-4">
-      <header className="flex shrink-0 items-center gap-4">
+    // `fit` (tablet landscape): exactly one screen. Otherwise the page scrolls and every part
+    // keeps a usable size; narrow screens put the side column under the track.
+    <main className="wood-table flex min-h-dvh flex-none flex-col gap-3 p-3 sm:p-4 fit:h-dvh fit:min-h-0 fit:overflow-hidden">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <h1
           className={`font-display leading-none font-extrabold text-paper ${
             slots.length > 0 ? 'w-[150px] shrink-0 text-[28px]' : 'flex-1 text-[34px]'
@@ -80,7 +82,7 @@ export function BoardView({
         </h1>
         <RoundBadge status={room.status} round={room.round} total={room.total_rounds} />
         {slots.length > 0 && (
-          <div className="min-w-0 flex-[3]">
+          <div className="order-last min-w-0 basis-full wide:order-none wide:basis-0 wide:flex-[3]">
             <RoundTrack slots={slots} reduced={reduced} />
           </div>
         )}
@@ -91,8 +93,8 @@ export function BoardView({
 
       <Ticker prices={room.prices} reference={reference} />
 
-      <div className="flex min-h-0 flex-1 gap-4">
-        <div className="min-h-0 min-w-0 flex-1">
+      <div className="flex flex-col gap-3 wide:flex-row wide:gap-4 fit:min-h-0 fit:flex-1">
+        <div className="h-[max(330px,calc(100dvh-320px))] min-w-0 wide:flex-1 fit:h-auto fit:min-h-0">
           <PriceTrack
             prices={staged?.prices ?? room.prices}
             market={room.status !== 'setup' && room.market_mode}
@@ -105,7 +107,9 @@ export function BoardView({
             moveDisabled={moveDisabled}
           />
         </div>
-        <aside className="flex min-h-0 w-[300px] shrink-0 flex-col gap-3">
+        {/* Full screen and short on room: the column scrolls on its own, never over the panel. */}
+        <aside className="flex w-full shrink-0 flex-col gap-3 wide:w-[240px] fit:w-[300px] fit:min-h-0 fit:overflow-y-auto">
+
           <div className="flex shrink-0 flex-col gap-3">
             <JoinQr code={code} compact={room.status !== 'setup'} />
             {/* Game over: the result needs the room more than the chart does. */}
@@ -113,7 +117,7 @@ export function BoardView({
               <PriceChart series={priceSeries(room)} totalRounds={room.total_rounds} />
             )}
           </div>
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-[120px] flex-1 flex-col">
             <Leaderboard
               players={players}
               prices={room.prices}

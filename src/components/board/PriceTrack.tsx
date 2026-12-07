@@ -48,7 +48,8 @@ interface Drop {
 /** Rows are size containers, so numerals and tokens scale to the height left for the track. */
 const ROW_STYLE = { containerType: 'size' } as const
 const NUMERAL_SIZE = 'min(72px, 84cqh)'
-const TOKEN_SIZE = 'min(64px, 74cqh)'
+/** Also bounded by the row width, so a phone in portrait gets smaller tokens. */
+const TOKEN_SIZE = 'min(64px, 74cqh, 10cqw)'
 /** With four or more on one level the name pills would not fit: show only the move chip. */
 const COMPACT_AT = 4
 
@@ -103,10 +104,15 @@ export function PriceTrack({
     if ((await onMoveVeg(id, level)) !== null) setDrop(null)
   }
 
+  const levels = market ? MARKET_LEVELS : LEVELS
   return (
-    <div ref={trackRef} className="relative grid h-full min-h-0 grid-rows-6 gap-2">
+    <div
+      ref={trackRef}
+      className="relative grid h-full min-h-0 gap-2"
+      style={{ gridTemplateRows: `repeat(${levels.length}, minmax(0, 1fr))` }}
+    >
       <LayoutGroup>
-        {(market ? MARKET_LEVELS : LEVELS).map((level) => {
+        {levels.map((level) => {
           const here = VEG_IDS.filter((id) => shown[id] === level)
           const limit = level === MAX_PRICE ? 'ceiling' : level === MIN_PRICE ? 'floor' : null
           const target = dragging !== null && hoverLevel === level
@@ -114,14 +120,14 @@ export function PriceTrack({
             <div
               key={level}
               data-price-level={level}
-              className={`paper-card relative flex min-h-0 items-center gap-4 pr-4 pl-3 transition-shadow ${
+              className={`paper-card relative flex min-h-0 items-center gap-2 pr-2 pl-1.5 transition-shadow fit:gap-4 fit:pr-4 fit:pl-3 ${
                 target ? 'ring-4 ring-amber-400' : ''
               }`}
               // A row is a stacking context (size container): lift the one being dragged from.
               style={{ ...ROW_STYLE, zIndex: dragging && here.includes(dragging) ? 30 : undefined }}
               aria-label={`Giá ${level}`}
             >
-              <span className="flex w-[84px] shrink-0 flex-col items-center">
+              <span className="flex w-12 shrink-0 flex-col items-center fit:w-[84px]">
                 <span
                   className="font-display leading-none font-extrabold text-ink"
                   style={{ fontSize: NUMERAL_SIZE, textShadow: '0 2px 0 var(--paper-edge)' }}
@@ -138,7 +144,8 @@ export function PriceTrack({
                 )}
               </span>
               <span className="h-[70%] w-[3px] shrink-0 rounded bg-paper-edge" aria-hidden />
-              <div className="flex min-w-0 flex-1 items-center gap-3">
+              {/* A narrow phone row cannot hold five tokens on one line: they wrap. */}
+              <div className="flex min-w-0 flex-1 flex-wrap content-center items-center gap-x-2 gap-y-1 fit:gap-x-3">
                 {here.map((id) => (
                   <VegToken
                     key={id}
