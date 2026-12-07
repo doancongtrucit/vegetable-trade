@@ -47,14 +47,14 @@ export function JoinQr({ code, compact = false }: { code: string; compact?: bool
       onClick={() => setOpen((o) => !o)}
       aria-expanded={open}
       aria-label={open ? t.shrink : t.open}
-      className={`wood-panel flex w-full items-center gap-3 text-left ${compact ? 'p-2' : 'p-3'}`}
+      className={`wood-panel flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 text-left fit:flex-nowrap ${compact ? 'p-2' : 'p-3'}`}
     >
       {open && origin && (
         <span className="shrink-0 rounded-lg bg-white p-1.5">
           <QRCodeSVG value={url} size={compact ? 72 : 112} marginSize={0} />
         </span>
       )}
-      <span className="flex min-w-0 flex-col">
+      <span className="flex shrink-0 flex-col fit:min-w-0 fit:shrink">
         <span className="text-sm font-semibold opacity-80">{open ? t.scan : t.code}</span>
         <span className="font-display text-[30px] leading-tight font-extrabold tracking-wider whitespace-nowrap">
           {code}

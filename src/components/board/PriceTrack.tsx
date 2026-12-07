@@ -54,9 +54,9 @@ interface Drop {
 
 /** Rows are size containers, so numerals and tokens scale to the height left for the track. */
 const ROW_STYLE = { containerType: 'size' } as const
-const NUMERAL_SIZE = 'min(72px, 84cqh)'
+const NUMERAL_SIZE = 'min(84px, 84cqh)'
 /** Also bounded by the row width, so a phone in portrait gets smaller tokens. */
-const TOKEN_SIZE = 'min(64px, 74cqh, 10cqw)'
+const TOKEN_SIZE = 'min(104px, 74cqh, 10cqw)'
 /** With four or more on one level the name pills would not fit: show only the move chip. */
 const COMPACT_AT = 4
 

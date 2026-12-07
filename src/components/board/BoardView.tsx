@@ -116,7 +116,7 @@ export function BoardView({
           />
         </div>
         {/* Full screen and short on room: the column scrolls on its own, never over the panel. */}
-        <aside className="flex w-full shrink-0 flex-col gap-3 wide:w-[240px] fit:w-[300px] fit:min-h-0 fit:overflow-y-auto">
+        <aside className="flex w-full shrink-0 flex-col gap-3 wide:w-[240px] fit:w-[300px] big:w-[380px] fit:min-h-0 fit:overflow-y-auto">
 
           <div className="flex shrink-0 flex-col gap-3">
             <JoinQr code={code} compact={room.status !== 'setup'} />

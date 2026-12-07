@@ -34,7 +34,7 @@ export function PriceChart({ series, totalRounds }: { series: VegRecord[]; total
         <span>{t.title}</span>
         <span className="text-xs font-semibold opacity-60">{t.byRound}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-hidden>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="block max-h-[200px]" role="img" aria-hidden>
         {Array.from({ length: MAX_PRICE + 1 }, (_, p) => (
           <g key={p}>
             <line
@@ -113,7 +113,7 @@ export function PriceChart({ series, totalRounds }: { series: VegRecord[]; total
           )
         })}
       </svg>
-      <ul className="flex justify-between px-1 pt-1 text-[11px] font-bold">
+      <ul className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 px-1 pt-1 text-[11px] font-bold">
         {VEG_IDS.map((id) => (
           <li key={id} className="flex items-center gap-1">
             <span className="h-2 w-3 rounded-sm" style={{ background: VEGETABLES[id].color }} />
