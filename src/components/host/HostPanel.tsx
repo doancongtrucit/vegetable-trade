@@ -4,7 +4,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { BTN_WOOD } from '@/components/ui/styles'
 import { Toast } from '@/components/ui/Toast'
 import type { Dispatch } from 'react'
-import type { VegRecord } from '@/game/vegetables'
+import { VEG_IDS, type VegRecord } from '@/game/vegetables'
 import type { PadAction } from '@/lib/increment-pad'
 import type { PlayerRow, RoomRow } from '@/server/store'
 import type { HostBackend } from './backend'
@@ -106,7 +106,16 @@ export function HostPanel({
         <StartDialog players={players} pending={pending} run={run} onClose={close} />
       )}
       {dialog === 'manual' && (
-        <ManualPricesDialog room={room} pending={pending} run={run} onClose={close} />
+        <ManualPricesDialog
+          room={room}
+          increments={increments}
+          onStage={(next) => {
+            for (const id of VEG_IDS) dispatchIncrements({ type: 'set', id, value: next[id] })
+          }}
+          pending={pending}
+          run={run}
+          onClose={close}
+        />
       )}
       {dialog === 'players' && (
         <PlayersDialog players={players} pending={pending} run={run} onClose={close} />

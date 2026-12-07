@@ -118,7 +118,7 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
           disabled={pending}
           onClick={() => void start()}
         >
-          Bắt đầu {rounds} vòng
+          Bắt đầu
         </button>
       </div>
     </Dialog>
