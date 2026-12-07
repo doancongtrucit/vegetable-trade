@@ -1,0 +1,120 @@
+'use client'
+
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { ConnectionDot } from '@/components/board/ConnectionDot'
+import { roundLabel } from '@/components/board/RoundBadge'
+import { Leaderboard } from '@/components/Leaderboard'
+import { rankPlayers } from '@/game/score'
+import type { VegRecord } from '@/game/vegetables'
+import type { RoomStatus } from '@/lib/use-room'
+import type { PlayerRow, RoomRow } from '@/server/store'
+import { CountsEditor } from './CountsEditor'
+import { MiniPriceList } from './MiniPriceList'
+import { Podium } from './Podium'
+import { ScoreCard } from './ScoreCard'
+
+export interface PhoneMe {
+  /** The player's row with the counts currently on screen (may be ahead of the server). */
+  row: PlayerRow
+  onCountsChange: (counts: VegRecord) => void
+}
+
+interface Props {
+  code: string
+  room: RoomRow | null
+  prevRoom: RoomRow | null
+  players: PlayerRow[]
+  status: RoomStatus
+  /** null: not joined yet, `join` is shown instead of the editor. */
+  me: PhoneMe | null
+  join: ReactNode
+}
+
+function Message({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <main className="wood-table flex min-h-dvh flex-1 flex-col items-center justify-center gap-4 p-6">
+      <div className="paper-card font-display px-8 pt-5 pb-3 text-center text-4xl font-extrabold">
+        {title}
+      </div>
+      {children}
+    </main>
+  )
+}
+
+const CARD_TITLE = 'font-display mb-2 text-2xl leading-tight font-extrabold'
+
+/** Portrait player view: prices, own counts + score, leaderboard. Presentational. */
+export function PhoneView({ code, room, prevRoom, players, status, me, join }: Props) {
+  if (status === 'not_found') {
+    return (
+      <Message title="Không tìm thấy bàn">
+        <Link href="/" className="text-lg font-bold text-paper underline">
+          Về trang chủ
+        </Link>
+      </Message>
+    )
+  }
+  if (!room) {
+    return (
+      <Message title="Đang tải…">
+        <ConnectionDot status={status} />
+      </Message>
+    )
+  }
+
+  const finished = room.status === 'finished'
+  // My row as shown locally replaces the server copy (or is added right after joining).
+  const all = me ? [...players.filter((p) => p.id !== me.row.id), me.row] : players
+  const mine = me ? rankPlayers(all, room.prices).find((p) => p.id === me.row.id) : undefined
+
+  return (
+    <main className="wood-table flex min-h-dvh flex-1 flex-col gap-3 p-3 pb-6">
+      <header className="flex items-center gap-2 text-paper">
+        <div className="min-w-0 flex-1">
+          <h1
+            className="font-display truncate text-2xl leading-none font-extrabold"
+            style={{ textShadow: '0 2px 0 rgb(40 20 5 / 0.6)' }}
+          >
+            Thương Vụ Rau Củ
+          </h1>
+          <p className="text-sm font-semibold opacity-85">Bàn {code}</p>
+        </div>
+        <ConnectionDot status={status} />
+        <span
+          className="paper-card font-display px-3 pt-1.5 pb-0.5 text-xl leading-tight font-extrabold text-ink"
+          aria-live="polite"
+        >
+          {roundLabel(room.status, room.round)}
+        </span>
+      </header>
+
+      <MiniPriceList room={room} prevRoom={prevRoom} />
+
+      {me && mine ? (
+        <>
+          <ScoreCard score={mine.score} rank={mine.rank} total={all.length} finished={finished} />
+          <section className="paper-card px-3 pt-3 pb-3">
+            <h2 className={`${CARD_TITLE} truncate px-1`}>Thẻ của {me.row.name}</h2>
+            <CountsEditor counts={me.row.counts} onChange={me.onCountsChange} />
+          </section>
+        </>
+      ) : (
+        <section className="paper-card px-4 pt-4 pb-4">
+          <h2 className={CARD_TITLE}>Tham gia chơi</h2>
+          {join}
+        </section>
+      )}
+
+      {finished && <Podium players={all} prices={room.prices} />}
+      <Leaderboard players={all} prices={room.prices} finished={finished} expandable />
+
+      <Link
+        href={`/r/${encodeURIComponent(code)}/board`}
+        className="self-center rounded-xl px-4 py-2 text-lg font-bold text-paper underline underline-offset-4"
+      >
+        Mở bảng lớn
+      </Link>
+    </main>
+  )
+}

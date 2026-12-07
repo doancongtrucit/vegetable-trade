@@ -3,8 +3,14 @@ import type { PlayerRow, RoomRow } from '@/server/store'
 import type { VegRecord } from '@/game/vegetables'
 import { getHostToken, getPlayer } from './local-tokens'
 
-async function call<T>(url: string, method: 'POST' | 'PATCH', body: unknown): Promise<T> {
+async function call<T>(
+  url: string,
+  method: 'POST' | 'PATCH',
+  body: unknown,
+  init?: { keepalive?: boolean },
+): Promise<T> {
   const res = await fetch(url, {
+    ...init,
     method,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body ?? {}),
@@ -40,5 +46,7 @@ export function updateMe(code: string, patch: { name?: string; counts?: VegRecor
     `${base(code)}/players/${encodeURIComponent(me.playerId)}`,
     'PATCH',
     { playerToken: me.playerToken, ...patch },
+    // tiny body: lets a save flushed on pagehide outlive the page
+    { keepalive: true },
   )
 }

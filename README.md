@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Thương Vụ Rau Củ — Bảng giá realtime
 
-## Getting Started
+Web đi kèm board game **Thương Vụ Rau Củ**: một máy tính bảng giữa bàn làm bảng giá chung và là nơi Host bấm tăng giá mỗi vòng; người chơi mở trên điện thoại để xem giá, nhập số thẻ và xem điểm tạm tính, bảng xếp hạng cập nhật trực tiếp.
 
-First, run the development server:
+Công nghệ: Next.js + Tailwind CSS + Motion + Supabase (Postgres + Realtime).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Cài đặt
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **Tạo project Supabase** (gói miễn phí là đủ) tại supabase.com.
+2. **Tạo bảng**: mở **SQL Editor** của project, dán toàn bộ nội dung file `supabase/migrations/0001_init.sql` rồi bấm **Run**.
+3. **Biến môi trường**: sao chép `.env.example` thành `.env.local` và điền 3 giá trị lấy ở *Project Settings → API*:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=
+   SUPABASE_SERVICE_ROLE_KEY=
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   `SUPABASE_SERVICE_ROLE_KEY` chỉ dùng phía server — không chia sẻ, không commit file `.env.local`.
+4. **Chạy thử**:
 
-## Learn More
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+   Mở http://localhost:3000.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Kiểm tra: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Triển khai lên Vercel
 
-## Deploy on Vercel
+1. Đẩy code lên GitHub và **Import** repo trên Vercel (framework Next.js được nhận tự động).
+2. Thêm 3 biến môi trường như trên (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) trong *Settings → Environment Variables*.
+3. **Deploy**.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Cách chơi
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Host** mở trang chủ trên máy tính bảng, bấm **Tạo bàn mới**. Máy hiện **mã PIN Host** (4 số) một lần — ghi lại để nhận quyền Host trên máy khác nếu cần (xem lại trong *Cài đặt* trên tablet).
+2. Bảng giá hiện **mã QR** và mã bàn (vd. `RAU-4821`). **Người chơi** quét QR (hoặc vào trang chủ, nhập mã bàn), nhập tên.
+3. Mỗi vòng, Host bấm +1 cho từng loại rau theo thẻ đã đánh rồi **Xác nhận vòng**; giá vượt 5 thì sập.
+4. Người chơi nhập số thẻ của mình bằng nút −/+; điểm tạm tính và hạng cập nhật ngay. Hết vòng 6 là có kết quả cuối và bục top 3. Bấm **Mở bảng lớn** trên điện thoại để xem bảng giá đầy đủ.
+
+> Lưu ý: PIN Host 4 số không giới hạn số lần thử — đủ cho chơi vui giữa bạn bè, không dùng cho việc cần bảo mật.
