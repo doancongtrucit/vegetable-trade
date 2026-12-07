@@ -10,6 +10,8 @@
 @custom-variant fit (@media (min-width: 1000px) and (min-height: 680px));
 /* Full-size round pad (narrower tablets get compact cards so the pad stays one row). */
 @custom-variant pad (@media (min-width: 1150px));
+/* A mouse (desktop/TV board): phones and tablets get compact token chips instead of name labels. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
 
 :root {
