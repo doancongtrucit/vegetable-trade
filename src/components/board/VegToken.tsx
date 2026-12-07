@@ -16,18 +16,21 @@ interface Props {
   /** Changes per room update so a new crash replays the shake. */
   crashKey: number
   reduced: boolean
-  size: number
+  /** Icon diameter: px or a CSS length (scales with the price row). */
+  size: number | string
+  /** Hide the name pill (crowded row); the icon keeps its accessible name. */
+  compact?: boolean
 }
 
 /** A vegetable token on the price track; moves between rows via shared layoutId. */
-export function VegToken({ id, crashed, crashKey, reduced, size }: Props) {
+export function VegToken({ id, crashed, crashKey, reduced, size, compact = false }: Props) {
   const veg = VEGETABLES[id]
   return (
     <motion.div
       layoutId={`veg-token-${id}`}
       layout="position"
       transition={{ layout: reduced ? { duration: 0 } : crashed ? DROP : SLIDE }}
-      className="relative flex flex-col items-center"
+      className="relative flex shrink-0 items-center"
       style={{ zIndex: crashed ? 20 : 10 }}
     >
       <motion.div
@@ -37,12 +40,16 @@ export function VegToken({ id, crashed, crashKey, reduced, size }: Props) {
       >
         <VegIcon id={id} size={size} />
       </motion.div>
-      <span
-        className="-mt-2 rounded-full px-2 text-[13px] font-bold leading-5 whitespace-nowrap text-white shadow"
-        style={{ background: veg.color, border: '2px solid rgb(255 255 255 / 0.8)' }}
-      >
-        {veg.name}
-      </span>
+      {!compact && (
+        // Dark ink on cream for contrast; the vegetable colour is only an accent border.
+        <span
+          className="-ml-2.5 rounded-r-full border-2 border-l-0 bg-paper py-0.5 pr-3 pl-4 text-base leading-tight font-bold whitespace-nowrap text-ink shadow-sm"
+          style={{ borderColor: veg.color }}
+          aria-hidden
+        >
+          {veg.name}
+        </span>
+      )}
     </motion.div>
   )
 }

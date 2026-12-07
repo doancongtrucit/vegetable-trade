@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  clearHostToken,
   clearPlayer,
   getHostToken,
   getPin,
@@ -18,6 +19,12 @@ describe('local-tokens', () => {
     setHostToken('ABC', 'tok')
     expect(getHostToken('ABC')).toBe('tok')
     expect(localStorage.getItem('vs:host:ABC')).toBe('tok')
+  })
+
+  it('clears the host token', () => {
+    setHostToken('ABC', 'tok')
+    clearHostToken('ABC')
+    expect(getHostToken('ABC')).toBeNull()
   })
 
   it('round-trips and clears the player', () => {

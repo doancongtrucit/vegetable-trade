@@ -6,7 +6,7 @@ export function ConnectionDot({ status }: { status: RoomStatus }) {
   return (
     <div className="flex items-center gap-2 text-sm font-semibold text-paper" role="status">
       <span
-        className={`size-3.5 rounded-full ${reconnecting ? 'animate-pulse bg-amber-400' : 'bg-green-400'}`}
+        className={`size-3.5 rounded-full ${reconnecting ? 'animate-pulse bg-amber-400 motion-reduce:animate-none' : 'bg-green-400'}`}
         style={{ boxShadow: '0 0 0 3px rgb(0 0 0 / 0.25)' }}
         aria-hidden
       />

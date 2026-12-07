@@ -20,6 +20,13 @@ interface Props {
   reduced: boolean
 }
 
+/** Rows are size containers, so numerals and tokens scale to the height left for the track. */
+const ROW_STYLE = { containerType: 'size' } as const
+const NUMERAL_SIZE = 'min(72px, 84cqh)'
+const TOKEN_SIZE = 'min(64px, 74cqh)'
+/** With all five on one level the name pills would not fit beside each other. */
+const COMPACT_AT = 5
+
 /** The 0–5 price ladder: six cream paper cards with each vegetable's token on its level. */
 export function PriceTrack({ prices, crashed, crashKey, reduced }: Props) {
   return (
@@ -30,17 +37,18 @@ export function PriceTrack({ prices, crashed, crashKey, reduced }: Props) {
           return (
             <div
               key={level}
-              className="paper-card flex min-h-[76px] items-center gap-4 pr-4 pl-3"
+              className="paper-card flex min-h-0 items-center gap-4 pr-4 pl-3"
+              style={ROW_STYLE}
               aria-label={`Giá ${level}`}
             >
               <span
-                className="font-display w-[84px] shrink-0 text-center text-[72px] leading-none font-extrabold text-ink"
-                style={{ textShadow: '0 2px 0 var(--paper-edge)' }}
+                className="font-display w-[84px] shrink-0 text-center leading-none font-extrabold text-ink"
+                style={{ fontSize: NUMERAL_SIZE, textShadow: '0 2px 0 var(--paper-edge)' }}
               >
                 {level}
               </span>
               <span className="h-[70%] w-[3px] shrink-0 rounded bg-paper-edge" aria-hidden />
-              <div className="flex min-w-0 flex-1 items-center gap-5">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 {here.map((id) => (
                   <VegToken
                     key={id}
@@ -48,7 +56,8 @@ export function PriceTrack({ prices, crashed, crashKey, reduced }: Props) {
                     crashed={crashed.includes(id)}
                     crashKey={crashKey}
                     reduced={reduced}
-                    size={72}
+                    size={TOKEN_SIZE}
+                    compact={here.length >= COMPACT_AT}
                   />
                 ))}
               </div>

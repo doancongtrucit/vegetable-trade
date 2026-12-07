@@ -32,6 +32,7 @@ function remove(key: string): void {
 
 export const getHostToken = (code: string): string | null => read(`vs:host:${code}`)
 export const setHostToken = (code: string, token: string): void => write(`vs:host:${code}`, token)
+export const clearHostToken = (code: string): void => remove(`vs:host:${code}`)
 
 export const getPin = (code: string): string | null => read(`vs:pin:${code}`)
 export const setPin = (code: string, pin: string): void => write(`vs:pin:${code}`, pin)
