@@ -1,11 +1,13 @@
 'use client'
 
-import { useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { BoardView, type BoardViewProps } from '@/components/board/BoardView'
 import { applyIncrements } from '@/game/engine'
 import { VEG_IDS, zeroRecord, type VegId } from '@/game/vegetables'
 import { moveVegAction } from '@/lib/host-ui'
 import { hasIncrements, padReducer } from '@/lib/increment-pad'
+import { clearStagedRound, getStagedRound, setStagedRound } from '@/lib/local-tokens'
+import { useWakeLock } from '@/lib/use-wake-lock'
 import type { HostBackend } from './backend'
 import { HostPanel } from './HostPanel'
 import { useHostRunner } from './use-host-runner'
@@ -20,16 +22,27 @@ interface Props extends Omit<BoardViewProps, 'children' | 'onMoveVeg' | 'staged'
  */
 export function HostBoard({ backend, ...board }: Props) {
   const runner = useHostRunner(backend)
-  const { room } = board
+  const { room, code } = board
+  // The board sits in the middle of the table for the whole game: keep the screen on.
+  useWakeLock(Boolean(room))
   const [inc, dispatch] = useReducer(padReducer, undefined, zeroRecord)
 
-  // A new round (confirmed, undone, new game) starts with nothing staged.
+  // A new round (confirmed, undone, new game) starts with what this device saved for it, if
+  // anything (a reload or a sleeping tablet keeps the round being entered), else nothing.
   const roundKey = room ? `${room.id}:${room.status}:${room.round}` : ''
-  const [seenRound, setSeenRound] = useState(roundKey)
+  const [seenRound, setSeenRound] = useState('')
   if (seenRound !== roundKey) {
     setSeenRound(roundKey)
-    dispatch({ type: 'reset' })
+    const saved = room?.status === 'playing' ? getStagedRound(code, roundKey) : null
+    if (saved) VEG_IDS.forEach((id) => dispatch({ type: 'set', id, value: saved[id] }))
+    else dispatch({ type: 'reset' })
   }
+
+  useEffect(() => {
+    if (!roundKey || seenRound !== roundKey) return
+    if (hasIncrements(inc)) setStagedRound(code, roundKey, inc)
+    else clearStagedRound(code)
+  }, [code, roundKey, seenRound, inc])
 
   const playing = room?.status === 'playing'
   const prices = room?.prices

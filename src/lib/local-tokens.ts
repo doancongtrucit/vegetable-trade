@@ -1,3 +1,6 @@
+import { isValidIncrements } from '@/game/engine'
+import type { VegRecord } from '@/game/vegetables'
+
 export interface StoredPlayer {
   playerId: string
   playerToken: string
@@ -53,3 +56,22 @@ export function getPlayer(code: string): StoredPlayer | null {
 export const setPlayer = (code: string, v: StoredPlayer): void =>
   write(`vs:player:${code}`, JSON.stringify(v))
 export const clearPlayer = (code: string): void => remove(`vs:player:${code}`)
+
+/**
+ * The host's round being entered (not yet confirmed), so a reload or a sleeping tablet does
+ * not lose it. One per room, tagged with the round it belongs to.
+ */
+export function getStagedRound(code: string, round: string): VegRecord | null {
+  const raw = read(`vs:stage:${code}`)
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw) as { round?: unknown; inc?: unknown } | null
+    if (v && v.round === round && isValidIncrements(v.inc)) return v.inc
+  } catch {
+    // corrupt value
+  }
+  return null
+}
+export const setStagedRound = (code: string, round: string, inc: VegRecord): void =>
+  write(`vs:stage:${code}`, JSON.stringify({ round, inc }))
+export const clearStagedRound = (code: string): void => remove(`vs:stage:${code}`)

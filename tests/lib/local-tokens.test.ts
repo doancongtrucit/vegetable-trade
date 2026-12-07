@@ -2,13 +2,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   clearHostToken,
+  clearStagedRound,
   clearPlayer,
   getHostToken,
   getPin,
   getPlayer,
+  getStagedRound,
   setHostToken,
   setPin,
   setPlayer,
+  setStagedRound,
 } from '@/lib/local-tokens'
 
 describe('local-tokens', () => {
@@ -53,5 +56,34 @@ describe('local-tokens', () => {
   it('returns null for corrupt player JSON', () => {
     localStorage.setItem('vs:player:ABC', '{oops')
     expect(getPlayer('ABC')).toBeNull()
+  })
+})
+
+describe('staged round', () => {
+  beforeEach(() => localStorage.clear())
+  const inc = { tomato: 2, carrot: 0, cabbage: 6, corn: 0, eggplant: 1 }
+
+  it('round-trips per room round and clears', () => {
+    expect(getStagedRound('ABC', 'r1:2')).toBeNull()
+    setStagedRound('ABC', 'r1:2', inc)
+    expect(getStagedRound('ABC', 'r1:2')).toEqual(inc)
+    // another round of the same room: nothing staged there
+    expect(getStagedRound('ABC', 'r1:3')).toBeNull()
+    clearStagedRound('ABC')
+    expect(getStagedRound('ABC', 'r1:2')).toBeNull()
+  })
+
+  it('keeps only one round per room', () => {
+    setStagedRound('ABC', 'r1:2', inc)
+    setStagedRound('ABC', 'r1:3', { ...inc, tomato: 1 })
+    expect(getStagedRound('ABC', 'r1:2')).toBeNull()
+    expect(getStagedRound('ABC', 'r1:3')?.tomato).toBe(1)
+  })
+
+  it('ignores a corrupt or out-of-range value', () => {
+    localStorage.setItem('vs:stage:ABC', '{"round":"r1:2","inc":{"tomato":99}}')
+    expect(getStagedRound('ABC', 'r1:2')).toBeNull()
+    localStorage.setItem('vs:stage:ABC', 'nope')
+    expect(getStagedRound('ABC', 'r1:2')).toBeNull()
   })
 })

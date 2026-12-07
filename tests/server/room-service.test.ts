@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { MemoryStore } from '@/server/memory-store'
 import { GameError, httpStatus } from '@/server/errors'
 import { hash } from '@/server/tokens'
@@ -65,6 +65,24 @@ describe('errors', () => {
 })
 
 describe('createRoom / claimHost', () => {
+  it('creating a room deletes rooms idle for more than 7 days (players too)', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-12-01T10:00:00Z'))
+      const old = await createRoom(store)
+      await joinAsPlayer(store, old.room.code, 'An')
+      vi.setSystemTime(new Date('2026-12-05T10:00:00Z'))
+      const recent = await createRoom(store)
+      vi.setSystemTime(new Date('2026-12-08T10:00:01Z'))
+      await createRoom(store)
+      expect(await store.getRoomByCode(old.room.code)).toBeNull()
+      expect(await store.listPlayers(old.room.id)).toEqual([])
+      expect(await store.getRoomByCode(recent.room.code)).not.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('creates a setup room and stores only hashes', async () => {
     const r = await createRoom(store)
     expect(r.room.status).toBe('setup')

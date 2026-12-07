@@ -36,6 +36,12 @@ export class SupabaseStore implements RoomStore {
     return row
   }
 
+  async deleteRoomsIdleSince(cutoff: string): Promise<void> {
+    // players, events and secrets go with their room (on delete cascade)
+    const { error } = await this.db.from('rooms').delete().lt('updated_at', cutoff)
+    if (error) fail('deleteRoomsIdleSince', error)
+  }
+
   async getRoomByCode(code: string): Promise<RoomRow | null> {
     const { data, error } = await this.db
       .from('rooms')

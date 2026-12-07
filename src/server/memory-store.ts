@@ -23,6 +23,21 @@ export class MemoryStore implements RoomStore {
     return { ...row }
   }
 
+  async deleteRoomsIdleSince(cutoff: string): Promise<void> {
+    const limit = Date.parse(cutoff)
+    for (const r of [...this.rooms.values()]) {
+      if (Date.parse(r.updated_at) >= limit) continue
+      this.rooms.delete(r.id)
+      this.secrets.delete(r.id)
+      this.events = this.events.filter((e) => e.room_id !== r.id)
+      for (const p of [...this.players.values()]) {
+        if (p.room_id !== r.id) continue
+        this.players.delete(p.id)
+        this.playerTokens.delete(p.id)
+      }
+    }
+  }
+
   async getRoomByCode(code: string): Promise<RoomRow | null> {
     for (const r of this.rooms.values()) if (r.code === code) return { ...r }
     return null

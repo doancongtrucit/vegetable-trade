@@ -121,9 +121,15 @@ async function writeRoomWithEvent(
   return { ...room, ...full, version: expectedVersion + 1 }
 }
 
+/** Rooms nobody has touched for this long are deleted (when a new room is created). */
+export const ROOM_IDLE_DAYS = 7
+
 export async function createRoom(
   store: RoomStore,
 ): Promise<{ room: RoomRow; hostToken: string; pin: string }> {
+  // Housekeeping instead of a cron job: old rooms (and their players' names) do not pile up.
+  const cutoff = new Date(Date.now() - ROOM_IDLE_DAYS * 24 * 60 * 60 * 1000).toISOString()
+  await store.deleteRoomsIdleSince(cutoff).catch(() => {}) // never blocks a new game
   const hostToken = newToken()
   const pin = newPin()
   let code = newRoomCode()

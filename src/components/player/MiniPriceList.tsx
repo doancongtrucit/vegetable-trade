@@ -14,6 +14,7 @@ import {
   referencePrices,
   TONE_COLOR,
 } from '@/lib/market'
+import { useCrashAlert } from '@/lib/crash-alert'
 import { crashedVegs, diffPrices } from '@/lib/price-diff'
 import type { RoomRow } from '@/server/store'
 
@@ -48,6 +49,7 @@ function Sparkline({ series, id }: { series: VegRecord[]; id: VegId }) {
 export function MiniPriceList({ room, prevRoom }: { room: RoomRow; prevRoom: RoomRow | null }) {
   const diff = prevRoom ? diffPrices(prevRoom.prices, room.prices) : null
   const crashed = crashedVegs(prevRoom, room)
+  useCrashAlert(room.version, crashed.length > 0, 'vibrate')
   const reference = referencePrices(room)
   const series = priceSeries(room)
 

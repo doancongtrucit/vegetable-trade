@@ -99,4 +99,6 @@ export interface RoomStore {
     patch: Partial<Pick<PlayerRow, 'name' | 'counts'>>,
   ): Promise<PlayerRow>
   deletePlayer(playerId: string): Promise<void>
+  /** Delete rooms not updated since `cutoff` (ISO time), with their players, events and secrets. */
+  deleteRoomsIdleSince(cutoff: string): Promise<void>
 }

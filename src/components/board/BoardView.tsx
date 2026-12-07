@@ -4,6 +4,7 @@ import { useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Leaderboard } from '@/components/Leaderboard'
 import type { VegId, VegRecord } from '@/game/vegetables'
+import { useCrashAlert } from '@/lib/crash-alert'
 import { priceSeries, referencePrices } from '@/lib/market'
 import { crashedVegs } from '@/lib/price-diff'
 import { roundSlots } from '@/lib/turns'
@@ -56,12 +57,13 @@ export function BoardView({
   staged,
 }: BoardViewProps) {
   const reduced = useReducedMotion() ?? false
+  // Crashes the server recorded for a round that just advanced; undo / manual edits just slide.
+  const crashed = crashedVegs(prevRoom, room)
+  useCrashAlert(room?.version ?? null, crashed.length > 0, 'sound')
 
   if (status === 'not_found') return <FullScreenMessage title="Không tìm thấy bàn" />
   if (!room) return <FullScreenMessage title="Đang tải…" status={status} />
 
-  // Crashes the server recorded for a round that just advanced; undo / manual edits just slide.
-  const crashed = crashedVegs(prevRoom, room)
   const reference = referencePrices(room)
   const slots = roundSlots(room, players)
 
@@ -105,7 +107,10 @@ export function BoardView({
         <aside className="flex min-h-0 w-[300px] shrink-0 flex-col gap-3">
           <div className="flex shrink-0 flex-col gap-3">
             <JoinQr code={code} compact={room.status !== 'setup'} />
-            <PriceChart series={priceSeries(room)} totalRounds={room.total_rounds} />
+            {/* Game over: the result needs the room more than the chart does. */}
+            {room.status !== 'finished' && (
+              <PriceChart series={priceSeries(room)} totalRounds={room.total_rounds} />
+            )}
           </div>
           <div className="flex min-h-0 flex-1 flex-col">
             <Leaderboard
@@ -113,6 +118,7 @@ export function BoardView({
               prices={room.prices}
               finished={room.status === 'finished'}
               expandable
+              dense
             />
           </div>
         </aside>

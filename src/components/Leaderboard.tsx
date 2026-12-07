@@ -15,10 +15,12 @@ interface Props {
   finished: boolean
   /** Tap a row to show that player's card counts. */
   expandable?: boolean
+  /** Tighter rows (the tablet board's side column), so 5–6 players fit. */
+  dense?: boolean
 }
 
 /** Players ranked by current score (public info). Responsive: fills its container's width. */
-export function Leaderboard({ players, prices, finished, expandable = false }: Props) {
+export function Leaderboard({ players, prices, finished, expandable = false, dense = false }: Props) {
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const reduced = useReducedMotion() ?? false
   const ranked = rankPlayers(players, prices)
@@ -45,10 +47,14 @@ export function Leaderboard({ players, prices, finished, expandable = false }: P
             const medal = finished ? MEDALS[p.rank - 1] : undefined
             const row = (
               <>
-                <span className="font-display w-9 shrink-0 text-center text-2xl font-extrabold text-ink-soft">
+                <span
+                  className={`font-display w-9 shrink-0 text-center font-extrabold text-ink-soft ${dense ? 'text-xl' : 'text-2xl'}`}
+                >
                   {medal ?? p.rank}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-lg font-bold text-ink sm:text-xl">
+                <span
+                  className={`min-w-0 flex-1 truncate font-bold text-ink ${dense ? 'text-lg' : 'text-lg sm:text-xl'}`}
+                >
                   {p.name}
                 </span>
                 <motion.span
@@ -56,7 +62,7 @@ export function Leaderboard({ players, prices, finished, expandable = false }: P
                   initial={reduced ? false : { scale: 1.25, color: '#c2381f' }}
                   animate={{ scale: 1, color: '#3b2a1a' }}
                   transition={{ duration: 0.5 }}
-                  className="font-display shrink-0 text-3xl leading-none font-extrabold tabular-nums"
+                  className={`font-display shrink-0 leading-none font-extrabold tabular-nums ${dense ? 'text-2xl' : 'text-3xl'}`}
                 >
                   {p.score}
                 </motion.span>
@@ -69,12 +75,12 @@ export function Leaderboard({ players, prices, finished, expandable = false }: P
                     type="button"
                     onClick={() => toggle(p.id)}
                     aria-expanded={open}
-                    className="flex w-full items-center gap-2 px-1 py-2 text-left"
+                    className={`flex w-full items-center gap-2 px-1 text-left ${dense ? 'py-1' : 'py-2'}`}
                   >
                     {row}
                   </button>
                 ) : (
-                  <div className="flex items-center gap-2 px-1 py-2">{row}</div>
+                  <div className={`flex items-center gap-2 px-1 ${dense ? 'py-1' : 'py-2'}`}>{row}</div>
                 )}
                 <AnimatePresence initial={false}>
                   {open && (
