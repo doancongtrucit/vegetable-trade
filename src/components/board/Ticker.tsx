@@ -1,7 +1,8 @@
 'use client'
 
 import { VegIcon } from '@/components/VegIcon'
-import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
+import { VEG_IDS, type VegRecord } from '@/game/vegetables'
+import { useVegName } from '@/i18n/LangProvider'
 import {
   formatMove,
   formatPct,
@@ -18,13 +19,14 @@ interface Props {
 
 /** Scrolling stock-ticker strip: price and today's move for every vegetable. */
 export function Ticker({ prices, reference }: Props) {
+  const vegName = useVegName()
   const items = (copy: string) =>
     VEG_IDS.map((id) => {
       const move = priceMove(reference, prices, id)
       return (
         <span key={`${copy}-${id}`} className="flex shrink-0 items-center gap-2 px-5">
           <VegIcon id={id} size={24} />
-          <span className="font-bold tracking-wide uppercase">{VEGETABLES[id].name}</span>
+          <span className="font-bold tracking-wide uppercase">{vegName(id)}</span>
           <span
             className="font-display text-xl leading-none font-extrabold tabular-nums"
             style={{ color: TONE_COLOR_DARK[priceTone(prices[id], move)] }}

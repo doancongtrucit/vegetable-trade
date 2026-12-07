@@ -5,7 +5,14 @@ import { useState } from 'react'
 import { VegIcon } from '@/components/VegIcon'
 import { rankPlayers } from '@/game/score'
 import { VEG_IDS, type VegRecord } from '@/game/vegetables'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
 import type { PlayerRow } from '@/server/store'
+
+const T = texts({
+  vi: { results: 'Kết quả', title: 'Bảng xếp hạng', empty: 'Chưa có người chơi' },
+  en: { results: 'Results', title: 'Leaderboard', empty: 'No players yet' },
+})
 
 const MEDALS = ['🥇', '🥈', '🥉']
 
@@ -21,6 +28,7 @@ interface Props {
 
 /** Players ranked by current score (public info). Responsive: fills its container's width. */
 export function Leaderboard({ players, prices, finished, expandable = false, dense = false }: Props) {
+  const t = useTexts(T)
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const reduced = useReducedMotion() ?? false
   const ranked = rankPlayers(players, prices)
@@ -36,10 +44,10 @@ export function Leaderboard({ players, prices, finished, expandable = false, den
   return (
     <section className="paper-card flex min-h-0 w-full flex-col p-3 sm:p-4">
       <h2 className="font-display px-1 text-2xl leading-tight font-extrabold text-ink">
-        {finished ? 'Kết quả' : 'Bảng xếp hạng'}
+        {finished ? t.results : t.title}
       </h2>
       {ranked.length === 0 ? (
-        <p className="px-1 py-3 text-ink-soft">Chưa có người chơi</p>
+        <p className="px-1 py-3 text-ink-soft">{t.empty}</p>
       ) : (
         <ol className="mt-1 flex min-h-0 flex-col gap-1 overflow-y-auto py-1">
           {ranked.map((p) => {

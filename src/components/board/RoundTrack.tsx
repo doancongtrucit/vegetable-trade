@@ -1,7 +1,24 @@
 'use client'
 
 import { motion } from 'motion/react'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
 import type { RoundSlot } from '@/lib/turns'
+
+const T = texts({
+  vi: {
+    rounds: 'Các vòng chơi',
+    round: (n: number) => `Vòng ${n}`,
+    first: (n: number) => `Vòng ${n} · Đi trước`,
+    next: 'Vòng sau',
+  },
+  en: {
+    rounds: 'Rounds',
+    round: (n: number) => `Round ${n}`,
+    first: (n: number) => `Round ${n} · First`,
+    next: 'Next round',
+  },
+})
 
 interface Props {
   slots: RoundSlot[]
@@ -13,10 +30,11 @@ interface Props {
  * current one lifted and labelled "Đi trước", the next one marked "Vòng sau".
  */
 export function RoundTrack({ slots, reduced }: Props) {
+  const t = useTexts(T)
   if (slots.length === 0) return null
   const currentIdx = slots.findIndex((s) => s.state === 'current')
   return (
-    <ol className="flex shrink-0 items-stretch gap-1.5" aria-label="Các vòng chơi">
+    <ol className="flex shrink-0 items-stretch gap-1.5" aria-label={t.rounds}>
       {slots.map((s, i) => {
         const current = s.state === 'current'
         const next = currentIdx >= 0 && i === currentIdx + 1
@@ -46,11 +64,11 @@ export function RoundTrack({ slots, reduced }: Props) {
             <span className="flex min-w-0 flex-col leading-tight">
               {(current || next) && (
                 <span className="text-[11px] font-extrabold tracking-wide uppercase opacity-80">
-                  {current ? `Vòng ${s.round} · Đi trước` : 'Vòng sau'}
+                  {current ? t.first(s.round) : t.next}
                 </span>
               )}
               <span className={`truncate font-bold ${current ? 'text-lg' : 'text-sm'}`}>
-                {s.leader?.name ?? `Vòng ${s.round}`}
+                {s.leader?.name ?? t.round(s.round)}
               </span>
             </span>
           </motion.li>

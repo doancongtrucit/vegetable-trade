@@ -1,5 +1,28 @@
 import { BTN_WOOD } from '@/components/ui/styles'
 import type { RoomRow } from '@/server/store'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    undo: '↶ Hoàn tác',
+    adjust: 'Chỉnh giá',
+    players: (n: number) => `Người chơi (${n})`,
+    settings: 'Cài đặt',
+    newGame: 'Ván mới',
+    tornado: '🌪️ Lốc xoáy',
+    on: ': BẬT',
+  },
+  en: {
+    undo: '↶ Undo',
+    adjust: 'Adjust prices',
+    players: (n: number) => `Players (${n})`,
+    settings: 'Settings',
+    newGame: 'New game',
+    tornado: '🌪️ Tornado',
+    on: ': ON',
+  },
+})
 
 export type HostDialogKind = 'start' | 'manual' | 'players' | 'settings' | 'newGame'
 
@@ -24,6 +47,7 @@ export function HostToolbar({
   tornado,
   onTornado,
 }: Props) {
+  const t = useTexts(T)
   const started = status !== 'setup'
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -32,23 +56,23 @@ export function HostToolbar({
       </span>
       {started && (
         <button type="button" className={BTN_WOOD} disabled={pending} onClick={onUndo}>
-          ↶ Hoàn tác
+          {t.undo}
         </button>
       )}
       {started && (
         <button type="button" className={BTN_WOOD} disabled={pending} onClick={() => onOpen('manual')}>
-          Chỉnh giá
+          {t.adjust}
         </button>
       )}
       <button type="button" className={BTN_WOOD} onClick={() => onOpen('players')}>
-        Người chơi ({playerCount})
+        {t.players(playerCount)}
       </button>
       <button type="button" className={BTN_WOOD} onClick={() => onOpen('settings')}>
-        Cài đặt
+        {t.settings}
       </button>
       {started && (
         <button type="button" className={BTN_WOOD} disabled={pending} onClick={() => onOpen('newGame')}>
-          Ván mới
+          {t.newGame}
         </button>
       )}
       {status === 'playing' && (
@@ -63,7 +87,8 @@ export function HostToolbar({
               : `${BTN_WOOD} ml-auto`
           }
         >
-          🌪️ Lốc xoáy{tornado ? ': BẬT' : ''}
+          {t.tornado}
+          {tornado ? t.on : ''}
         </button>
       )}
     </div>

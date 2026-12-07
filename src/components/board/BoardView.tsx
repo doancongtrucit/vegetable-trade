@@ -4,7 +4,9 @@ import { useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Leaderboard } from '@/components/Leaderboard'
 import type { VegId, VegRecord } from '@/game/vegetables'
-import { useCrashAlert } from '@/lib/crash-alert'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+import { useBoardSounds } from '@/lib/use-board-sounds'
 import { priceSeries, referencePrices } from '@/lib/market'
 import { crashedVegs } from '@/lib/price-diff'
 import { roundSlots } from '@/lib/turns'
@@ -17,6 +19,11 @@ import { PriceTrack } from './PriceTrack'
 import { RoundBadge } from './RoundBadge'
 import { RoundTrack } from './RoundTrack'
 import { Ticker } from './Ticker'
+
+const T = texts({
+  vi: { notFound: 'Không tìm thấy bàn', loading: 'Đang tải…', title: 'Thương Vụ Rau Củ' },
+  en: { notFound: 'Table not found', loading: 'Loading…', title: 'Vegetable Stock' },
+})
 
 export interface BoardViewProps {
   room: RoomRow | null
@@ -56,13 +63,14 @@ export function BoardView({
   moveDisabled,
   staged,
 }: BoardViewProps) {
+  const t = useTexts(T)
   const reduced = useReducedMotion() ?? false
   // Crashes the server recorded for a round that just advanced; undo / manual edits just slide.
   const crashed = crashedVegs(prevRoom, room)
-  useCrashAlert(room?.version ?? null, crashed.length > 0, 'sound')
+  useBoardSounds(prevRoom, room, players)
 
-  if (status === 'not_found') return <FullScreenMessage title="Không tìm thấy bàn" />
-  if (!room) return <FullScreenMessage title="Đang tải…" status={status} />
+  if (status === 'not_found') return <FullScreenMessage title={t.notFound} />
+  if (!room) return <FullScreenMessage title={t.loading} status={status} />
 
   const reference = referencePrices(room)
   const slots = roundSlots(room, players)
@@ -78,7 +86,7 @@ export function BoardView({
           }`}
           style={{ textShadow: '0 3px 0 rgb(40 20 5 / 0.6)' }}
         >
-          Thương Vụ Rau Củ
+          {t.title}
         </h1>
         <RoundBadge status={room.status} round={room.round} total={room.total_rounds} />
         {slots.length > 0 && (

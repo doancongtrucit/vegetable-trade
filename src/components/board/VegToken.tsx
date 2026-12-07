@@ -3,9 +3,16 @@
 import { motion, type PanInfo } from 'motion/react'
 import { VegIcon } from '@/components/VegIcon'
 import { VEGETABLES, type VegId } from '@/game/vegetables'
+import { texts } from '@/i18n/lang'
+import { useTexts, useVegName } from '@/i18n/LangProvider'
 import { formatMove, moveTone, TONE_COLOR, type PriceMove } from '@/lib/market'
 
-const SHAKE = { x: [0, -9, 9, -7, 7, -4, 4, 0], rotate: [0, -8, 8, -6, 6, 0, 0, 0] }
+const T = texts({
+  vi: { drag: 'kéo để đổi giá' },
+  en: { drag: 'drag to change price' },
+})
+
+const SHAKE ={ x: [0, -9, 9, -7, 7, -4, 4, 0], rotate: [0, -8, 8, -6, 6, 0, 0, 0] }
 const SHAKE_TRANSITION = { duration: 0.45, ease: 'easeInOut' } as const
 const SLIDE = { type: 'spring', stiffness: 170, damping: 20 } as const
 const DROP = { type: 'spring', stiffness: 240, damping: 16, delay: 0.45 } as const
@@ -54,6 +61,8 @@ export function VegToken({
   onDragMove,
   onDrop,
 }: Props) {
+  const t = useTexts(T)
+  const vegName = useVegName()
   const veg = VEGETABLES[id]
   return (
     <motion.div
@@ -69,7 +78,7 @@ export function VegToken({
       whileDrag={LIFT}
       onDrag={draggable ? (_, info) => onDragMove?.(clientPoint(info)) : undefined}
       onDragEnd={draggable ? (_, info) => onDrop?.(clientPoint(info)) : undefined}
-      aria-roledescription={draggable ? 'kéo để đổi giá' : undefined}
+      aria-roledescription={draggable ? t.drag : undefined}
     >
       <motion.div
         key={crashed && !reduced ? `crash-${crashKey}` : 'still'}
@@ -98,7 +107,7 @@ export function VegToken({
           style={{ borderColor: veg.color }}
           aria-hidden
         >
-          {veg.name}
+          {vegName(id)}
           {move && (
             <span
               className="rounded-full px-1.5 text-sm font-extrabold text-white tabular-nums"

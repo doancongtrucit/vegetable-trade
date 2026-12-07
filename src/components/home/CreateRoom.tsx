@@ -6,9 +6,35 @@ import { Dialog } from '@/components/ui/Dialog'
 import { BTN_PRIMARY } from '@/components/ui/styles'
 import { createRoom } from '@/lib/api'
 import { setHostToken, setPin } from '@/lib/local-tokens'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    create: 'Tạo bàn mới',
+    creating: 'Đang tạo bàn…',
+    failed: 'Không tạo được bàn, thử lại',
+    table: (code: string) => `Bàn ${code}`,
+    pin: 'Mã PIN Host:',
+    pinHint: '— ghi lại để nhận quyền Host trên máy khác',
+    pinLater: 'Xem lại PIN trong Cài đặt trên máy này.',
+    open: 'Mở bảng giá',
+  },
+  en: {
+    create: 'Create a table',
+    creating: 'Creating…',
+    failed: 'Could not create the table, try again',
+    table: (code: string) => `Table ${code}`,
+    pin: 'Host PIN:',
+    pinHint: '— note it down to take over as host on another device',
+    pinLater: 'You can see the PIN again in Settings on this device.',
+    open: 'Open the price board',
+  },
+})
 
 /** "Tạo bàn mới": creates a room, keeps host token + PIN on this device, shows the PIN once. */
 export function CreateRoom() {
+  const t = useTexts(T)
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
@@ -41,23 +67,23 @@ export function CreateRoom() {
         disabled={pending}
         onClick={() => void create()}
       >
-        {pending ? 'Đang tạo bàn…' : 'Tạo bàn mới'}
+        {pending ? t.creating : t.create}
       </button>
       {error && (
         <p role="alert" className="font-bold text-crash">
-          Không tạo được bàn, thử lại
+          {t.failed}
         </p>
       )}
       {created && (
-        <Dialog title={`Bàn ${created.code}`} onClose={openBoard} width="max-w-md">
+        <Dialog title={t.table(created.code)} onClose={openBoard} width="max-w-md">
           <p className="text-lg">
-            Mã PIN Host:{' '}
+            {t.pin}{' '}
             <strong className="font-display text-4xl tracking-[0.2em]">{created.pin}</strong>{' '}
-            — ghi lại để nhận quyền Host trên máy khác
+            {t.pinHint}
           </p>
-          <p className="mt-2 text-base text-ink-soft">Xem lại PIN trong Cài đặt trên máy này.</p>
+          <p className="mt-2 text-base text-ink-soft">{t.pinLater}</p>
           <button type="button" className={`${BTN_PRIMARY} mt-5 w-full text-xl`} onClick={openBoard}>
-            Mở bảng giá
+            {t.open}
           </button>
         </Dialog>
       )}

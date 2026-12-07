@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
+import { useLang } from '@/i18n/LangProvider'
 import { errorCode, hostErrorMessage } from '@/lib/host-ui'
 import type { HostAction } from '@/server/room-service'
 import type { HostBackend } from './backend'
@@ -14,6 +15,7 @@ export type HostRunner = ReturnType<typeof useHostRunner>
  * time, errors toasted, and losing host rights closes any open dialog.
  */
 export function useHostRunner(backend: HostBackend) {
+  const { lang } = useLang()
   const [toast, showToast] = useToast()
   const [pending, setPending] = useState(false)
   const busy = useRef(false)
@@ -34,14 +36,14 @@ export function useHostRunner(backend: HostBackend) {
           backend.dropHost() // someone claimed host elsewhere
           setDialog(null)
         }
-        showToast(hostErrorMessage(code))
+        showToast(hostErrorMessage(code, lang))
         return code
       } finally {
         busy.current = false
         setPending(false)
       }
     },
-    [backend, showToast],
+    [backend, showToast, lang],
   )
 
   return { run, pending, toast, showToast, dialog, setDialog }

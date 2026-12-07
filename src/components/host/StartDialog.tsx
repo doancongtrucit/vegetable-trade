@@ -8,6 +8,47 @@ import { MAX_ROUNDS, MIN_ROUNDS } from '@/game/engine'
 import { defaultRounds, movePlayer } from '@/lib/turns'
 import type { HostAction } from '@/server/room-service'
 import type { PlayerRow } from '@/server/store'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    title: 'Bắt đầu ván',
+    intro: 'Mọi loại rau bắt đầu ở giá 0.',
+    playerCount: 'Số người chơi',
+    playerCountLabel: 'số người chơi',
+    market: 'Biến động thị trường',
+    marketHint: 'Bỏ giá 4: giá 3 lên thẳng 5.',
+    on: 'Bật',
+    off: 'Tắt',
+    order: 'Thứ tự đi trước',
+    empty: 'Chưa có ai vào bàn. Bạn vẫn có thể bắt đầu; bảng sẽ chỉ hiện số vòng.',
+    leads: (rounds: string) => `Đi trước vòng ${rounds}`,
+    leadsNone: 'Không đi trước vòng nào',
+    moveUp: (name: string | undefined) => `Đưa ${name} lên`,
+    moveDown: (name: string | undefined) => `Đưa ${name} xuống`,
+    cancel: 'Huỷ',
+    start: 'Bắt đầu',
+  },
+  en: {
+    title: 'Start the game',
+    intro: 'Every vegetable starts at price 0.',
+    playerCount: 'Number of players',
+    playerCountLabel: 'number of players',
+    market: 'Market volatility',
+    marketHint: 'No price 4: 3 goes straight to 5.',
+    on: 'On',
+    off: 'Off',
+    order: 'First-player order',
+    empty: 'Nobody has joined yet. You can still start; the board will only show the round number.',
+    leads: (rounds: string) => `Leads round ${rounds}`,
+    leadsNone: 'Leads no round',
+    moveUp: (name: string | undefined) => `Move ${name} up`,
+    moveDown: (name: string | undefined) => `Move ${name} down`,
+    cancel: 'Cancel',
+    start: 'Start',
+  },
+})
 
 interface Props {
   players: PlayerRow[]
@@ -24,6 +65,7 @@ const ARROW =
  * and who goes first.
  */
 export function StartDialog({ players, pending, run, onClose }: Props) {
+  const t = useTexts(T)
   const [rounds, setRounds] = useState(defaultRounds(players.length))
   const [order, setOrder] = useState(players.map((p) => p.id))
   const [market, setMarket] = useState(false)
@@ -46,28 +88,28 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
   }
 
   return (
-    <Dialog title="Bắt đầu ván" onClose={onClose}>
-      <p className="mb-4 text-base text-ink-soft">Mọi loại rau bắt đầu ở giá 0.</p>
+    <Dialog title={t.title} onClose={onClose}>
+      <p className="mb-4 text-base text-ink-soft">{t.intro}</p>
 
       <section className="mb-5 flex items-center gap-3 rounded-xl bg-white/60 px-3 py-2">
         <div className="flex-1">
-          <h3 className="text-xl font-bold">Số người chơi</h3>
+          <h3 className="text-xl font-bold">{t.playerCount}</h3>
         </div>
         <Stepper
           value={rounds}
           min={MIN_ROUNDS}
           max={MAX_ROUNDS}
-          label="số người chơi"
+          label={t.playerCountLabel}
           onChange={setRounds}
         />
       </section>
 
       <section className="mb-5 flex items-center gap-3 rounded-xl bg-white/60 px-3 py-2">
         <div className="flex-1">
-          <h3 className="text-xl font-bold">Biến động thị trường</h3>
-          <p className="text-sm text-ink-soft">Bỏ giá 4: giá 3 lên thẳng 5.</p>
+          <h3 className="text-xl font-bold">{t.market}</h3>
+          <p className="text-sm text-ink-soft">{t.marketHint}</p>
         </div>
-        <div className="flex gap-1.5" role="group" aria-label="Biến động thị trường">
+        <div className="flex gap-1.5" role="group" aria-label={t.market}>
           {[true, false].map((v) => (
             <button
               key={String(v)}
@@ -78,16 +120,16 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
                 market === v ? 'border-green-700 bg-green-700 text-white' : 'border-paper-edge bg-white text-ink'
               }`}
             >
-              {v ? 'Bật' : 'Tắt'}
+              {v ? t.on : t.off}
             </button>
           ))}
         </div>
       </section>
 
-      <h3 className="mb-2 text-xl font-bold">Thứ tự đi trước</h3>
+      <h3 className="mb-2 text-xl font-bold">{t.order}</h3>
       {ids.length === 0 ? (
         <p className="rounded-xl bg-white/60 px-3 py-3 text-ink-soft">
-          Chưa có ai vào bàn. Bạn vẫn có thể bắt đầu; bảng sẽ chỉ hiện số vòng.
+          {t.empty}
         </p>
       ) : (
         <ol className="flex flex-col gap-2">
@@ -102,13 +144,13 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xl font-bold">{name}</span>
                   <span className="text-sm text-ink-soft">
-                    {led ? `Đi trước vòng ${led}` : 'Không đi trước vòng nào'}
+                    {led ? t.leads(led) : t.leadsNone}
                   </span>
                 </span>
                 <button
                   type="button"
                   className={ARROW}
-                  aria-label={`Đưa ${name} lên`}
+                  aria-label={t.moveUp(name)}
                   disabled={i === 0}
                   onClick={() => setOrder(movePlayer(ids, id, -1))}
                 >
@@ -117,7 +159,7 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
                 <button
                   type="button"
                   className={ARROW}
-                  aria-label={`Đưa ${name} xuống`}
+                  aria-label={t.moveDown(name)}
                   disabled={i === ids.length - 1}
                   onClick={() => setOrder(movePlayer(ids, id, 1))}
                 >
@@ -131,7 +173,7 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
 
       <div className="mt-5 flex justify-end gap-3">
         <button type="button" className={BTN_PAPER} onClick={onClose}>
-          Huỷ
+          {t.cancel}
         </button>
         <button
           type="button"
@@ -139,7 +181,7 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
           disabled={pending}
           onClick={() => void start()}
         >
-          Bắt đầu
+          {t.start}
         </button>
       </div>
     </Dialog>

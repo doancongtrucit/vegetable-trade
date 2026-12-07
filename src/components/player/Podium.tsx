@@ -1,6 +1,13 @@
 import { rankPlayers } from '@/game/score'
 import type { VegRecord } from '@/game/vegetables'
 import type { PlayerRow } from '@/server/store'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: { rank: 'Hạng ' },
+  en: { rank: 'Rank ' },
+})
 
 const MEDALS = ['🥇', '🥈', '🥉']
 // DOM order 1st, 2nd, 3rd (screen readers); visual order 2nd, 1st, 3rd
@@ -9,6 +16,7 @@ const HEIGHTS = ['h-24', 'h-16', 'h-12']
 
 /** Top 3 at game end (ties share a rank, so the medal follows the rank). */
 export function Podium({ players, prices }: { players: PlayerRow[]; prices: VegRecord }) {
+  const t = useTexts(T)
   const top = rankPlayers(players, prices).slice(0, 3)
   if (top.length === 0) return null
   return (
@@ -23,7 +31,7 @@ export function Podium({ players, prices }: { players: PlayerRow[]; prices: VegR
               <div
                 className={`mt-1 w-full rounded-t-xl bg-wood ${HEIGHTS[p.rank - 1] ?? HEIGHTS[2]} flex items-start justify-center pt-1 text-xl font-extrabold text-paper`}
               >
-                <span className="sr-only">Hạng </span>
+                <span className="sr-only">{t.rank}</span>
                 {p.rank}
               </div>
             </li>

@@ -1,4 +1,11 @@
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
 import { stepValue } from '@/lib/host-ui'
+
+const T = texts({
+  vi: { dec: (label: string) => `Giảm ${label}`, inc: (label: string) => `Tăng ${label}` },
+  en: { dec: (label: string) => `Decrease ${label}`, inc: (label: string) => `Increase ${label}` },
+})
 
 interface Props {
   value: number
@@ -21,6 +28,7 @@ const STEP_BTN =
 
 /** Big −/+ stepper clamped to [min, max] (or custom via onStep/canStep). */
 export function Stepper({ value, min, max, onChange, label, disabled, onStep, canStep }: Props) {
+  const t = useTexts(T)
   const can = (delta: 1 | -1) =>
     canStep ? canStep(delta) : stepValue(value, delta, min, max) !== value
   const step = (delta: 1 | -1) =>
@@ -30,7 +38,7 @@ export function Stepper({ value, min, max, onChange, label, disabled, onStep, ca
       <button
         type="button"
         className={STEP_BTN}
-        aria-label={`Giảm ${label}`}
+        aria-label={t.dec(label)}
         disabled={disabled || !can(-1)}
         onClick={() => step(-1)}
       >
@@ -42,7 +50,7 @@ export function Stepper({ value, min, max, onChange, label, disabled, onStep, ca
       <button
         type="button"
         className={STEP_BTN}
-        aria-label={`Tăng ${label}`}
+        aria-label={t.inc(label)}
         disabled={disabled || !can(1)}
         onClick={() => step(1)}
       >

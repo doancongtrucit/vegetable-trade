@@ -17,6 +17,13 @@ import {
 import { useCrashAlert } from '@/lib/crash-alert'
 import { crashedVegs, diffPrices } from '@/lib/price-diff'
 import type { RoomRow } from '@/server/store'
+import { texts } from '@/i18n/lang'
+import { useTexts, useVegName } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: { board: 'Bảng giá', crash: 'SẬP!' },
+  en: { board: 'Price board', crash: 'CRASH!' },
+})
 
 const FLASH_S = 1.5
 const SPARK_W = 56
@@ -47,6 +54,8 @@ function Sparkline({ series, id }: { series: VegRecord[]; id: VegId }) {
 
 /** Stock-board price list (phone): price, move vs the previous round, sparkline. */
 export function MiniPriceList({ room, prevRoom }: { room: RoomRow; prevRoom: RoomRow | null }) {
+  const t = useTexts(T)
+  const vegName = useVegName()
   const diff = prevRoom ? diffPrices(prevRoom.prices, room.prices) : null
   const crashed = crashedVegs(prevRoom, room)
   useCrashAlert(room.version, crashed.length > 0, 'vibrate')
@@ -54,7 +63,7 @@ export function MiniPriceList({ room, prevRoom }: { room: RoomRow; prevRoom: Roo
   const series = priceSeries(room)
 
   return (
-    <section className="paper-card px-3 pt-3 pb-2" aria-label="Bảng giá">
+    <section className="paper-card px-3 pt-3 pb-2" aria-label={t.board}>
       <ul className="flex flex-col">
         {VEG_IDS.map((id) => {
           const change = diff?.[id] ?? 'same'
@@ -68,7 +77,7 @@ export function MiniPriceList({ room, prevRoom }: { room: RoomRow; prevRoom: Roo
             >
               <VegIcon id={id} size={36} />
               <span className="relative min-w-0 flex-1 truncate text-lg font-bold">
-                {VEGETABLES[id].name}
+                {vegName(id)}
                 {crash && (
                   <motion.span
                     key={`crash-${room.version}`}
@@ -77,7 +86,7 @@ export function MiniPriceList({ room, prevRoom }: { room: RoomRow; prevRoom: Roo
                     transition={{ delay: FLASH_S - 0.4, duration: 0.4 }}
                     className="ml-1.5 rounded-md bg-crash px-1.5 align-middle text-sm font-extrabold text-white"
                   >
-                    SẬP!
+                    {t.crash}
                   </motion.span>
                 )}
               </span>

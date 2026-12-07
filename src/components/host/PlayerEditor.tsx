@@ -4,10 +4,31 @@ import { useState } from 'react'
 import { VegIcon } from '@/components/VegIcon'
 import { Stepper } from '@/components/ui/Stepper'
 import { BTN_DANGER, BTN_PAPER, BTN_PRIMARY, INPUT } from '@/components/ui/styles'
-import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
+import { VEG_IDS, type VegRecord } from '@/game/vegetables'
 import { MAX_CARD_COUNT, MAX_NAME } from '@/lib/host-ui'
 import type { HostAction } from '@/server/room-service'
 import type { PlayerRow } from '@/server/store'
+import { texts } from '@/i18n/lang'
+import { useTexts, useVegName } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    nameOf: (name: string) => `Tên người chơi ${name}`,
+    save: 'Lưu',
+    reallyDelete: 'Xoá thật',
+    cancel: 'Huỷ',
+    delete: 'Xoá',
+    cards: (veg: string, name: string) => `thẻ ${veg} của ${name}`,
+  },
+  en: {
+    nameOf: (name: string) => `Player name ${name}`,
+    save: 'Save',
+    reallyDelete: 'Delete',
+    cancel: 'Cancel',
+    delete: 'Remove',
+    cards: (veg: string, name: string) => `${name}’s ${veg} cards`,
+  },
+})
 
 interface Props {
   player: PlayerRow
@@ -17,6 +38,8 @@ interface Props {
 
 /** One player in the host's Players dialog: rename, edit card counts, delete (2-step). */
 export function PlayerEditor({ player, pending, run }: Props) {
+  const t = useTexts(T)
+  const vegName = useVegName()
   const [name, setName] = useState(player.name)
   const [counts, setCounts] = useState<VegRecord>(player.counts)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -42,7 +65,7 @@ export function PlayerEditor({ player, pending, run }: Props) {
           className={`${INPUT} min-w-0 flex-1 font-bold`}
           value={name}
           maxLength={MAX_NAME}
-          aria-label={`Tên người chơi ${player.name}`}
+          aria-label={t.nameOf(player.name)}
           onChange={(e) => setName(e.target.value)}
         />
         {(nameChanged || countsChanged) && (
@@ -52,7 +75,7 @@ export function PlayerEditor({ player, pending, run }: Props) {
             disabled={pending || !nameValid}
             onClick={save}
           >
-            Lưu
+            {t.save}
           </button>
         )}
         {confirmDelete ? (
@@ -63,15 +86,15 @@ export function PlayerEditor({ player, pending, run }: Props) {
               disabled={pending}
               onClick={() => void run({ type: 'deletePlayer', playerId: player.id })}
             >
-              Xoá thật
+              {t.reallyDelete}
             </button>
             <button type="button" className={BTN_PAPER} onClick={() => setConfirmDelete(false)}>
-              Huỷ
+              {t.cancel}
             </button>
           </>
         ) : (
           <button type="button" className={BTN_PAPER} onClick={() => setConfirmDelete(true)}>
-            Xoá
+            {t.delete}
           </button>
         )}
       </div>
@@ -83,7 +106,7 @@ export function PlayerEditor({ player, pending, run }: Props) {
               value={counts[id]}
               min={0}
               max={MAX_CARD_COUNT}
-              label={`thẻ ${VEGETABLES[id].name} của ${player.name}`}
+              label={t.cards(vegName(id), player.name)}
               onChange={(v) => setCounts((c) => ({ ...c, [id]: v }))}
             />
           </div>

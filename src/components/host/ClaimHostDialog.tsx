@@ -4,6 +4,25 @@ import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
 import { BTN_PRIMARY, INPUT } from '@/components/ui/styles'
 import { errorCode } from '@/lib/host-ui'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    wrongPin: 'Sai PIN',
+    connection: 'Có lỗi kết nối, thử lại',
+    title: 'Nhận quyền Host',
+    label: 'PIN Host (4 số)',
+    checking: 'Đang kiểm tra…',
+  },
+  en: {
+    wrongPin: 'Wrong PIN',
+    connection: 'Connection error, try again',
+    title: 'Become host',
+    label: 'Host PIN (4 digits)',
+    checking: 'Checking…',
+  },
+})
 
 interface Props {
   claim: (pin: string) => Promise<void>
@@ -13,6 +32,7 @@ interface Props {
 
 /** Enter the 4-digit room PIN to take over host controls on this device. */
 export function ClaimHostDialog({ claim, onClaimed, onClose }: Props) {
+  const t = useTexts(T)
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -26,16 +46,16 @@ export function ClaimHostDialog({ claim, onClaimed, onClose }: Props) {
       await claim(pin)
       onClaimed()
     } catch (err) {
-      setError(errorCode(err) === 'FORBIDDEN' ? 'Sai PIN' : 'Có lỗi kết nối, thử lại')
+      setError(errorCode(err) === 'FORBIDDEN' ? t.wrongPin : t.connection)
       setPending(false)
     }
   }
 
   return (
-    <Dialog title="Nhận quyền Host" onClose={onClose} width="max-w-sm">
+    <Dialog title={t.title} onClose={onClose} width="max-w-sm">
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
         <label htmlFor="host-pin" className="text-lg font-semibold">
-          PIN Host (4 số)
+          {t.label}
         </label>
         <input
           id="host-pin"
@@ -55,7 +75,7 @@ export function ClaimHostDialog({ claim, onClaimed, onClose }: Props) {
           </p>
         )}
         <button type="submit" className={BTN_PRIMARY} disabled={pending || pin.length !== 4}>
-          {pending ? 'Đang kiểm tra…' : 'Nhận quyền Host'}
+          {pending ? t.checking : t.title}
         </button>
       </form>
     </Dialog>

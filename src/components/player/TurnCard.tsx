@@ -2,6 +2,23 @@
 
 import { currentTurns } from '@/lib/turns'
 import type { PlayerRow, RoomRow } from '@/server/store'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    you: 'Bạn',
+    head: (round: number) => `Vòng ${round} · Đi trước`,
+    mine: 'Bạn đi trước vòng này!',
+    next: (name: string) => `Vòng sau: ${name}`,
+  },
+  en: {
+    you: 'You',
+    head: (round: number) => `Round ${round} · First player`,
+    mine: 'You go first this round!',
+    next: (name: string) => `Next round: ${name}`,
+  },
+})
 
 interface Props {
   room: RoomRow
@@ -12,10 +29,11 @@ interface Props {
 
 /** Phone: who goes first this round and next round; highlighted when it is this player. */
 export function TurnCard({ room, players, meId }: Props) {
+  const t = useTexts(T)
   const { current, next } = currentTurns(room, players)
   if (!current?.leader) return null
   const mine = current.leader.id === meId
-  const nextName = next?.leader ? (next.leader.id === meId ? 'Bạn' : next.leader.name) : null
+  const nextName = next?.leader ? (next.leader.id === meId ? t.you : next.leader.name) : null
 
   return (
     <section
@@ -25,12 +43,12 @@ export function TurnCard({ room, players, meId }: Props) {
       aria-live="polite"
     >
       <p className="text-xs font-extrabold tracking-wide uppercase opacity-75">
-        Vòng {current.round} · Đi trước
+        {t.head(current.round)}
       </p>
       <p className="font-display truncate text-2xl leading-tight font-extrabold">
-        {mine ? 'Bạn đi trước vòng này!' : current.leader.name}
+        {mine ? t.mine : current.leader.name}
       </p>
-      {nextName && <p className="text-sm font-semibold opacity-80">Vòng sau: {nextName}</p>}
+      {nextName && <p className="text-sm font-semibold opacity-80">{t.next(nextName)}</p>}
     </section>
   )
 }

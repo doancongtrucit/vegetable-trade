@@ -1,5 +1,6 @@
 'use client'
 
+import { sfx } from '@/lib/sfx'
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { BoardView, type BoardViewProps } from '@/components/board/BoardView'
 import { applyIncrements } from '@/game/engine'
@@ -11,6 +12,21 @@ import { useWakeLock } from '@/lib/use-wake-lock'
 import type { HostBackend } from './backend'
 import { HostPanel } from './HostPanel'
 import { useHostRunner } from './use-host-runner'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    tornadoNoCrash: (level: number) => `Vòng có lốc xoáy không sập giá, không xuống được giá ${level}`,
+    cantReach: (crashTo: number, level: number) =>
+      `Rau sập về ${crashTo}, không xuống được giá ${level}`,
+  },
+  en: {
+    tornadoNoCrash: (level: number) => `Tornado round: no crash, can't go down to price ${level}`,
+    cantReach: (crashTo: number, level: number) =>
+      `Veg crashes to ${crashTo}, can't go down to price ${level}`,
+  },
+})
 
 interface Props extends Omit<BoardViewProps, 'children' | 'onMoveVeg' | 'staged'> {
   backend: HostBackend
@@ -21,6 +37,7 @@ interface Props extends Omit<BoardViewProps, 'children' | 'onMoveVeg' | 'staged'
  * pad under the board and drag & drop on the track: both only stage it until "Xác nhận vòng".
  */
 export function HostBoard({ backend, ...board }: Props) {
+  const t = useTexts(T)
   const runner = useHostRunner(backend)
   const { room, code } = board
   // The board sits in the middle of the table for the whole game: keep the screen on.
@@ -71,8 +88,8 @@ export function HostBoard({ backend, ...board }: Props) {
           if (move.kind === 'unreachable') {
             runner.showToast(
               tornado
-                ? `Vòng có lốc xoáy không sập giá, không xuống được giá ${level}`
-                : `Rau sập về ${room.crash_to}, không xuống được giá ${level}`,
+                ? t.tornadoNoCrash(level)
+                : t.cantReach(room.crash_to, level),
             )
             return 'UNREACHABLE'
           }
@@ -91,7 +108,10 @@ export function HostBoard({ backend, ...board }: Props) {
           increments={inc}
           dispatchIncrements={dispatch}
           tornado={tornado}
-          onTornado={setTornado}
+          onTornado={(on) => {
+            if (on) sfx.tornado()
+            setTornado(on)
+          }}
         />
       )}
     </BoardView>

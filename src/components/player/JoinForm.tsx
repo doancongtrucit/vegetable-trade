@@ -6,6 +6,25 @@ import { joinRoom } from '@/lib/api'
 import { errorCode } from '@/lib/host-ui'
 import { setPlayer } from '@/lib/local-tokens'
 import type { PlayerRow } from '@/server/store'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    name: 'Tên của bạn',
+    joining: 'Đang vào bàn…',
+    join: 'Vào bàn',
+    notFound: 'Không tìm thấy bàn',
+    failed: 'Có lỗi kết nối, thử lại',
+  },
+  en: {
+    name: 'Your name',
+    joining: 'Joining…',
+    join: 'Join',
+    notFound: 'Table not found',
+    failed: 'Connection error, try again',
+  },
+})
 
 const MAX_NAME = 20
 
@@ -24,6 +43,7 @@ async function defaultJoin(code: string, name: string): Promise<PlayerRow> {
 
 /** Name entry for a new player (phone, or the tablet's "Tôi cũng chơi"). */
 export function JoinForm({ code, onJoined, join }: Props) {
+  const t = useTexts(T)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -38,7 +58,7 @@ export function JoinForm({ code, onJoined, join }: Props) {
     try {
       onJoined(await (join ? join(clean) : defaultJoin(code, clean)))
     } catch (err) {
-      setError(errorCode(err) === 'NOT_FOUND' ? 'Không tìm thấy bàn' : 'Có lỗi kết nối, thử lại')
+      setError(errorCode(err) === 'NOT_FOUND' ? t.notFound : t.failed)
       setPending(false)
     }
   }
@@ -46,7 +66,7 @@ export function JoinForm({ code, onJoined, join }: Props) {
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
       <label htmlFor="join-name" className="text-lg font-semibold">
-        Tên của bạn
+        {t.name}
       </label>
       <input
         id="join-name"
@@ -65,7 +85,7 @@ export function JoinForm({ code, onJoined, join }: Props) {
         </p>
       )}
       <button type="submit" className={BTN_PRIMARY} disabled={pending || !valid}>
-        {pending ? 'Đang vào bàn…' : 'Vào bàn'}
+        {pending ? t.joining : t.join}
       </button>
     </form>
   )

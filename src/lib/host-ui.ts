@@ -1,4 +1,5 @@
 import { priceLevels } from '@/game/engine'
+import { texts, type Lang } from '@/i18n/lang'
 import type { VegId } from '@/game/vegetables'
 import type { HostAction } from '@/server/room-service'
 import type { RoomRow } from '@/server/store'
@@ -9,10 +10,6 @@ export const MAX_NAME = 20
 export const MAX_CARD_COUNT = 45
 /** Soft cap: more players only shows a warning. */
 export const SOFT_MAX_PLAYERS = 6
-
-export const MSG_STALE = 'Giá vừa được cập nhật, kiểm tra lại'
-export const MSG_NOTHING_TO_UNDO = 'Không còn gì để hoàn tác'
-export const MSG_LOST_HOST = 'Bạn đã mất quyền Host'
 
 /** What dropping a vegetable on a price row does. */
 export type DragMove =
@@ -56,20 +53,40 @@ export const stepValue = (value: number, delta: number, min: number, max: number
 export const errorCode = (e: unknown): string =>
   e instanceof Error && e.message ? e.message : 'UNKNOWN'
 
-export function hostErrorMessage(code: string): string {
+const ERRORS = texts({
+  vi: {
+    stale: 'Giá vừa được cập nhật, kiểm tra lại',
+    nothingToUndo: 'Không còn gì để hoàn tác',
+    lostHost: 'Bạn đã mất quyền Host',
+    badRequest: 'Dữ liệu không hợp lệ',
+    notFound: 'Không tìm thấy, kiểm tra lại',
+    connection: 'Có lỗi kết nối, thử lại',
+  },
+  en: {
+    stale: 'Prices just changed, check again',
+    nothingToUndo: 'Nothing left to undo',
+    lostHost: 'You are no longer the host',
+    badRequest: 'Invalid data',
+    notFound: 'Not found, check again',
+    connection: 'Connection error, try again',
+  },
+})
+
+export function hostErrorMessage(code: string, lang: Lang = 'vi'): string {
+  const m = ERRORS[lang]
   switch (code) {
     case 'CONFLICT':
     case 'WRONG_STATUS':
-      return MSG_STALE
+      return m.stale
     case 'NOTHING_TO_UNDO':
-      return MSG_NOTHING_TO_UNDO
+      return m.nothingToUndo
     case 'FORBIDDEN':
-      return MSG_LOST_HOST
+      return m.lostHost
     case 'BAD_REQUEST':
-      return 'Dữ liệu không hợp lệ'
+      return m.badRequest
     case 'NOT_FOUND':
-      return 'Không tìm thấy, kiểm tra lại'
+      return m.notFound
     default:
-      return 'Có lỗi kết nối, thử lại'
+      return m.connection
   }
 }

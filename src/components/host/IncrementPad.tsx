@@ -1,11 +1,37 @@
 'use client'
 
+import { sfx } from '@/lib/sfx'
 import { type Dispatch, useRef } from 'react'
 import { VegIcon } from '@/components/VegIcon'
 import { BTN_PRIMARY } from '@/components/ui/styles'
 import { MAX_INCREMENT, type CrashTo } from '@/game/engine'
-import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
+import { VEG_IDS, type VegRecord } from '@/game/vegetables'
 import { hasIncrements, type PadAction, previewRound } from '@/lib/increment-pad'
+import { texts } from '@/i18n/lang'
+import { useTexts, useVegName } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    card: (veg: string, from: number, to: number | null, crashes: number) =>
+      `${veg}: ${from}${to !== null ? ` lên ${to}` : ''}${crashes > 0 ? ', sẽ sập' : ''}`,
+    crash: 'SẬP',
+    remove: (veg: string) => `Bớt ${veg}`,
+    add: (veg: string, n: number) => `Thêm ${veg} (đã bấm ${n})`,
+    sending: 'Đang gửi…',
+    confirm: (round: number) => `Xác nhận vòng ${round}`,
+    noCrash: '🌪️ không sập',
+  },
+  en: {
+    card: (veg: string, from: number, to: number | null, crashes: number) =>
+      `${veg}: ${from}${to !== null ? ` up to ${to}` : ''}${crashes > 0 ? ', will crash' : ''}`,
+    crash: 'CRASH',
+    remove: (veg: string) => `Remove ${veg}`,
+    add: (veg: string, n: number) => `Add ${veg} (tapped ${n})`,
+    sending: 'Sending…',
+    confirm: (round: number) => `Confirm round ${round}`,
+    noCrash: '🌪️ no crash',
+  },
+})
 
 interface Props {
   prices: VegRecord
@@ -43,6 +69,8 @@ export function IncrementPad({
   pending,
   onConfirm,
 }: Props) {
+  const t = useTexts(T)
+  const vegName = useVegName()
   const sending = useRef(false) // blocks a double tap before `pending` re-renders
   const preview = previewRound(prices, inc, crashTo, { market, tornado })
 
@@ -62,7 +90,6 @@ export function IncrementPad({
     // and the confirm button takes the rest of the last row.
     <div className="flex flex-wrap items-stretch gap-x-2 gap-y-3">
       {VEG_IDS.map((id) => {
-        const veg = VEGETABLES[id]
         const p = preview[id]
         const n = inc[id]
         return (
@@ -71,13 +98,13 @@ export function IncrementPad({
             <div
               className="flex min-w-0 flex-1 items-center gap-0.5 py-1.5 pl-1 pad:gap-1 pad:pl-1.5"
               role="group"
-              aria-label={`${veg.name}: ${p.from}${n > 0 ? ` lên ${p.to}` : ''}${p.crashes > 0 ? ', sẽ sập' : ''}`}
+              aria-label={t.card(vegName(id), p.from, n > 0 ? p.to : null, p.crashes)}
             >
               <span className="relative shrink-0">
                 <VegIcon id={id} size={40} />
                 {p.crashes > 0 && (
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-md border border-white bg-crash px-1 text-[11px] leading-4 font-extrabold whitespace-nowrap text-white">
-                    SẬP{p.crashes > 1 ? `×${p.crashes}` : ''}
+                    {t.crash}{p.crashes > 1 ? `×${p.crashes}` : ''}
                   </span>
                 )}
               </span>
@@ -104,18 +131,24 @@ export function IncrementPad({
             )}
             <button
               type="button"
-              onClick={() => dispatch({ type: 'remove', id })}
+              onClick={() => {
+                sfx.tick()
+                dispatch({ type: 'remove', id })
+              }}
               disabled={pending || n === 0}
-              aria-label={`Bớt ${veg.name}`}
+              aria-label={t.remove(vegName(id))}
               className="w-8 shrink-0 border-l-2 border-paper-edge text-3xl font-extrabold active:bg-black/10 pad:w-10 disabled:opacity-30"
             >
               −
             </button>
             <button
               type="button"
-              onClick={() => dispatch({ type: 'add', id })}
+              onClick={() => {
+                sfx.tick()
+                dispatch({ type: 'add', id })
+              }}
               disabled={pending || n >= MAX_INCREMENT}
-              aria-label={`Thêm ${veg.name} (đã bấm ${n})`}
+              aria-label={t.add(vegName(id), n)}
               className="w-9 shrink-0 rounded-r-2xl pad:w-11 bg-green-700 text-3xl font-extrabold text-white active:bg-green-800 disabled:opacity-40"
             >
               +
@@ -129,10 +162,10 @@ export function IncrementPad({
         disabled={pending || !hasIncrements(inc)}
         onClick={() => void confirm()}
       >
-        {pending ? 'Đang gửi…' : `Xác nhận vòng ${round}`}
+        {pending ? t.sending : t.confirm(round)}
         {tornado && !pending && (
           <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-md border-2 border-white bg-amber-400 px-1.5 text-sm leading-4 font-extrabold whitespace-nowrap text-ink shadow">
-            🌪️ không sập
+            {t.noCrash}
           </span>
         )}
       </button>

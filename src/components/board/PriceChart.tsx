@@ -2,7 +2,14 @@
 
 import { MAX_PRICE } from '@/game/engine'
 import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
+import { texts } from '@/i18n/lang'
+import { useTexts, useVegName } from '@/i18n/LangProvider'
 import { TONE_COLOR_DARK } from '@/lib/market'
+
+const T = texts({
+  vi: { label: 'Biểu đồ giá theo vòng', title: 'Biểu đồ giá', byRound: 'theo vòng', start: 'BĐ' },
+  en: { label: 'Price chart by round', title: 'Price chart', byRound: 'by round', start: 'Start' },
+})
 
 const W = 280
 const H = 115
@@ -16,14 +23,16 @@ const y = (price: number, idx: number) =>
 
 /** Line chart of every vegetable's price per round (start = "BĐ"), stock-terminal style. */
 export function PriceChart({ series, totalRounds }: { series: VegRecord[]; totalRounds: number }) {
+  const t = useTexts(T)
+  const vegName = useVegName()
   const last = series.length - 1
   const xStep = (W - PAD.left - PAD.right) / totalRounds
   const x = (round: number) => PAD.left + round * xStep
   return (
-    <figure className="market-panel px-2 pt-2 pb-1.5" aria-label="Biểu đồ giá theo vòng">
+    <figure className="market-panel px-2 pt-2 pb-1.5" aria-label={t.label}>
       <figcaption className="flex items-center justify-between px-1 pb-1 text-sm font-bold">
-        <span>Biểu đồ giá</span>
-        <span className="text-xs font-semibold opacity-60">theo vòng</span>
+        <span>{t.title}</span>
+        <span className="text-xs font-semibold opacity-60">{t.byRound}</span>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-hidden>
         {Array.from({ length: MAX_PRICE + 1 }, (_, p) => (
@@ -71,7 +80,7 @@ export function PriceChart({ series, totalRounds }: { series: VegRecord[]; total
             fontWeight={r === last ? 800 : 600}
             fill={r === last ? '#fbbf24' : '#6b7280'}
           >
-            {r === 0 ? 'BĐ' : r}
+            {r === 0 ? t.start : r}
           </text>
         ))}
         {VEG_IDS.map((id, idx) => {
@@ -108,7 +117,7 @@ export function PriceChart({ series, totalRounds }: { series: VegRecord[]; total
         {VEG_IDS.map((id) => (
           <li key={id} className="flex items-center gap-1">
             <span className="h-2 w-3 rounded-sm" style={{ background: VEGETABLES[id].color }} />
-            {VEGETABLES[id].name}
+            {vegName(id)}
           </li>
         ))}
       </ul>

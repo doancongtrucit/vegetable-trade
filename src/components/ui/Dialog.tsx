@@ -1,6 +1,13 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: { close: 'Đóng' },
+  en: { close: 'Close' },
+})
 
 interface Props {
   title: string
@@ -12,6 +19,7 @@ interface Props {
 
 /** Modal on the native <dialog> (focus trap + Esc for free). Mount it to open it. */
 export function Dialog({ title, onClose, children, width = 'max-w-lg' }: Props) {
+  const t = useTexts(T)
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -39,7 +47,7 @@ export function Dialog({ title, onClose, children, width = 'max-w-lg' }: Props) 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t.close}
             className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl font-bold hover:bg-black/10"
           >
             ✕

@@ -17,6 +17,31 @@ import { SettingsDialog } from './SettingsDialog'
 import { SetupPanel } from './SetupPanel'
 import { StartDialog } from './StartDialog'
 import type { HostRunner } from './use-host-runner'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    becomeHost: 'Nhận quyền Host',
+    gotHost: 'Đã nhận quyền Host',
+    controls: 'Điều khiển Host',
+    finished: 'Ván đã kết thúc. “Hoàn tác” để sửa vòng cuối, hoặc “Ván mới” để chơi lại.',
+    newGameTitle: 'Ván mới?',
+    newGameMessage:
+      'Mọi loại rau về giá 0, vòng về 0 và số thẻ của mọi người về 0. Người chơi được giữ lại. Không hoàn tác được.',
+    newGameConfirm: 'Bắt đầu ván mới',
+  },
+  en: {
+    becomeHost: 'Become host',
+    gotHost: 'You are now the host',
+    controls: 'Host controls',
+    finished: 'The game is over. “Undo” to fix the last round, or “New game” to play again.',
+    newGameTitle: 'New game?',
+    newGameMessage:
+      'Every vegetable goes back to price 0, the round to 0 and everyone’s cards to 0. Players are kept. This cannot be undone.',
+    newGameConfirm: 'Start new game',
+  },
+})
 
 interface Props {
   room: RoomRow
@@ -46,6 +71,7 @@ export function HostPanel({
   tornado,
   onTornado,
 }: Props) {
+  const t = useTexts(T)
   const { run, pending, toast, showToast, dialog, setDialog } = runner
   const close = () => setDialog(null)
 
@@ -53,7 +79,7 @@ export function HostPanel({
     return (
       <div className="flex justify-end">
         <button type="button" className={`${BTN_WOOD} opacity-80`} onClick={() => setDialog('claim')}>
-          Nhận quyền Host
+          {t.becomeHost}
         </button>
         {dialog === 'claim' && (
           <ClaimHostDialog
@@ -61,7 +87,7 @@ export function HostPanel({
             onClose={close}
             onClaimed={() => {
               close()
-              showToast('Đã nhận quyền Host')
+              showToast(t.gotHost)
             }}
           />
         )}
@@ -71,7 +97,7 @@ export function HostPanel({
   }
 
   return (
-    <section className="wood-panel flex flex-col gap-2 p-2.5" aria-label="Điều khiển Host">
+    <section className="wood-panel flex flex-col gap-2 p-2.5" aria-label={t.controls}>
       <HostToolbar
         status={room.status}
         playerCount={players.length}
@@ -107,7 +133,7 @@ export function HostPanel({
       )}
       {room.status === 'finished' && (
         <p className="px-1 py-2 text-lg font-semibold">
-          Ván đã kết thúc. “Hoàn tác” để sửa vòng cuối, hoặc “Ván mới” để chơi lại.
+          {t.finished}
         </p>
       )}
 
@@ -141,9 +167,9 @@ export function HostPanel({
       )}
       {dialog === 'newGame' && (
         <ConfirmDialog
-          title="Ván mới?"
-          message="Mọi loại rau về giá 0, vòng về 0 và số thẻ của mọi người về 0. Người chơi được giữ lại. Không hoàn tác được."
-          confirmLabel="Bắt đầu ván mới"
+          title={t.newGameTitle}
+          message={t.newGameMessage}
+          confirmLabel={t.newGameConfirm}
           pending={pending}
           onClose={close}
           onConfirm={async () => {

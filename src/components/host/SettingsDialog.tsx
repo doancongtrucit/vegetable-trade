@@ -5,6 +5,40 @@ import { isCrashSoundOn, playCrashSound, setCrashSoundOn } from '@/lib/crash-ale
 import { Dialog } from '@/components/ui/Dialog'
 import type { CrashTo } from '@/game/engine'
 import type { HostAction } from '@/server/room-service'
+import { LangSwitch } from '@/i18n/LangSwitch'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    title: 'Cài đặt',
+    language: 'Ngôn ngữ',
+    crashTo: 'Vượt giá 5 thì sập về',
+    afterCrash: 'Giá sau khi sập',
+    sound: 'Âm thanh trò chơi',
+    on: 'Bật',
+    off: 'Tắt',
+    pin: 'PIN Host',
+    hide: 'Ẩn',
+    show: 'Hiện',
+    noPin: 'Không có PIN trên máy này',
+    pinHint: 'Máy khác nhập PIN này ở nút “Nhận quyền Host” để điều khiển bàn.',
+  },
+  en: {
+    title: 'Settings',
+    language: 'Language',
+    crashTo: 'Above price 5 it crashes to',
+    afterCrash: 'Price after a crash',
+    sound: 'Game sounds',
+    on: 'On',
+    off: 'Off',
+    pin: 'Host PIN',
+    hide: 'Hide',
+    show: 'Show',
+    noPin: 'No PIN on this device',
+    pinHint: 'Another device enters this PIN under “Become host” to control the table.',
+  },
+})
 
 interface Props {
   crashTo: CrashTo
@@ -19,12 +53,18 @@ const CHOICES: CrashTo[] = [0, 1]
 
 /** crashTo choice and this device's host PIN. */
 export function SettingsDialog({ crashTo, pin, pending, run, onClose }: Props) {
+  const t = useTexts(T)
   const [showPin, setShowPin] = useState(false)
   const [sound, setSound] = useState(isCrashSoundOn)
   return (
-    <Dialog title="Cài đặt" onClose={onClose}>
-      <h3 className="mb-2 text-xl font-bold">Vượt giá 5 thì sập về</h3>
-      <div className="mb-6 flex gap-3" role="group" aria-label="Giá sau khi sập">
+    <Dialog title={t.title} onClose={onClose}>
+      <h3 className="mb-2 text-xl font-bold">{t.language}</h3>
+      <div className="mb-6">
+        <LangSwitch tone="paper" />
+      </div>
+
+      <h3 className="mb-2 text-xl font-bold">{t.crashTo}</h3>
+      <div className="mb-6 flex gap-3" role="group" aria-label={t.afterCrash}>
         {CHOICES.map((v) => {
           const on = v === crashTo
           return (
@@ -46,8 +86,8 @@ export function SettingsDialog({ crashTo, pin, pending, run, onClose }: Props) {
         })}
       </div>
 
-      <h3 className="mb-2 text-xl font-bold">Âm thanh khi sập giá</h3>
-      <div className="mb-6 flex gap-3" role="group" aria-label="Âm thanh khi sập giá">
+      <h3 className="mb-2 text-xl font-bold">{t.sound}</h3>
+      <div className="mb-6 flex gap-3" role="group" aria-label={t.sound}>
         {[true, false].map((v) => (
           <button
             key={String(v)}
@@ -62,12 +102,12 @@ export function SettingsDialog({ crashTo, pin, pending, run, onClose }: Props) {
               sound === v ? 'border-green-700 bg-green-700 text-white' : 'border-paper-edge bg-white text-ink'
             }`}
           >
-            {v ? 'Bật' : 'Tắt'}
+            {v ? t.on : t.off}
           </button>
         ))}
       </div>
 
-      <h3 className="mb-1 text-xl font-bold">PIN Host</h3>
+      <h3 className="mb-1 text-xl font-bold">{t.pin}</h3>
       {pin ? (
         <div className="flex items-center gap-4">
           <span className="font-display text-5xl font-extrabold tracking-[0.3em]">
@@ -78,14 +118,14 @@ export function SettingsDialog({ crashTo, pin, pending, run, onClose }: Props) {
             className="min-h-11 rounded-xl px-3 text-lg font-bold underline"
             onClick={() => setShowPin((s) => !s)}
           >
-            {showPin ? 'Ẩn' : 'Hiện'}
+            {showPin ? t.hide : t.show}
           </button>
         </div>
       ) : (
-        <p className="text-lg text-ink-soft">Không có PIN trên máy này</p>
+        <p className="text-lg text-ink-soft">{t.noPin}</p>
       )}
       <p className="mt-2 text-base text-ink-soft">
-        Máy khác nhập PIN này ở nút “Nhận quyền Host” để điều khiển bàn.
+        {t.pinHint}
       </p>
     </Dialog>
   )

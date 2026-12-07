@@ -4,9 +4,16 @@ import { LayoutGroup, motion } from 'motion/react'
 import { useRef, useState } from 'react'
 import { VegIcon } from '@/components/VegIcon'
 import { MAX_PRICE, MIN_PRICE, priceLevels } from '@/game/engine'
-import { VEG_IDS, VEGETABLES, type VegId, type VegRecord } from '@/game/vegetables'
+import { VEG_IDS, type VegId, type VegRecord } from '@/game/vegetables'
+import { texts } from '@/i18n/lang'
+import { useTexts, useVegName } from '@/i18n/LangProvider'
 import { priceMove, TONE_COLOR } from '@/lib/market'
 import { type DragPoint, VegToken } from './VegToken'
+
+const T = texts({
+  vi: { price: (n: number) => `Giá ${n}`, max: 'TRẦN', min: 'SÀN', crash: 'SẬP GIÁ!' },
+  en: { price: (n: number) => `Price ${n}`, max: 'MAX', min: 'MIN', crash: 'CRASH!' },
+})
 
 /** Top row is MAX_PRICE, bottom row is 0: rising prices slide up, crashes fall down. */
 const LEVELS = priceLevels(false).reverse()
@@ -65,6 +72,8 @@ export function PriceTrack({
   onMoveVeg,
   moveDisabled = false,
 }: Props) {
+  const t = useTexts(T)
+  const vegName = useVegName()
   const trackRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState<VegId | null>(null)
   const [hoverLevel, setHoverLevel] = useState<number | null>(null)
@@ -125,7 +134,7 @@ export function PriceTrack({
               }`}
               // A row is a stacking context (size container): lift the one being dragged from.
               style={{ ...ROW_STYLE, zIndex: dragging && here.includes(dragging) ? 30 : undefined }}
-              aria-label={`Giá ${level}`}
+              aria-label={t.price(level)}
             >
               <span className="flex w-12 shrink-0 flex-col items-center fit:w-[84px]">
                 <span
@@ -139,7 +148,7 @@ export function PriceTrack({
                     className="rounded px-1.5 text-xs leading-tight font-extrabold tracking-wider text-white"
                     style={{ background: TONE_COLOR[limit] }}
                   >
-                    {limit === 'ceiling' ? 'TRẦN' : 'SÀN'}
+                    {limit === 'ceiling' ? t.max : t.min}
                   </span>
                 )}
               </span>
@@ -185,9 +194,9 @@ export function PriceTrack({
             >
               <VegIcon id={id} size={64} />
               <span className="font-display text-[64px] leading-none font-extrabold tracking-wide">
-                SẬP GIÁ!
+                {t.crash}
               </span>
-              <span className="font-display text-3xl font-bold">{VEGETABLES[id].name}</span>
+              <span className="font-display text-3xl font-bold">{vegName(id)}</span>
             </motion.div>
           ))}
         </div>

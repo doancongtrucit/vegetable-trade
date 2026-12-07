@@ -7,12 +7,17 @@ import { getSupabaseBrowser } from '@/lib/supabase-browser'
 import { useMyCounts } from '@/lib/use-my-counts'
 import { useRoom } from '@/lib/use-room'
 import type { PlayerRow } from '@/server/store'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
 import { JoinForm } from './JoinForm'
 import { PhoneView } from './PhoneView'
 
 type RoomData = ReturnType<typeof useRoom>
 
-const MSG_SAVE_FAILED = 'Không lưu được, thử lại'
+const T = texts({
+  vi: { saveFailed: 'Không lưu được, thử lại', loading: 'Đang tải…' },
+  en: { saveFailed: "Couldn't save, try again", loading: 'Loading…' },
+})
 
 function subscribeStorage(onChange: () => void) {
   window.addEventListener('storage', onChange)
@@ -42,6 +47,7 @@ function MyView({ code, data, server, onLost, onError }: MyViewProps) {
 
 /** Live phone page for room `code`: join, then edit counts and follow the game. */
 export function PhoneRoom({ code }: { code: string }) {
+  const t = useTexts(T)
   const data = useRoom(code)
   const { room, players, status } = data
   const [, rerender] = useReducer((n: number) => n + 1, 0)
@@ -91,7 +97,7 @@ export function PhoneRoom({ code }: { code: string }) {
   // (state adjusted during render, React's pattern for derived resets)
   if (listed && joined) setJoined(null)
 
-  const showError = useCallback(() => showToast(MSG_SAVE_FAILED), [showToast])
+  const showError = useCallback(() => showToast(t.saveFailed), [showToast, t])
 
   return (
     <>
@@ -112,7 +118,7 @@ export function PhoneRoom({ code }: { code: string }) {
           join={
             // a stored player we can't see yet (hydrating / reconnecting): don't offer a re-join
             meId !== null ? (
-              <p className="text-lg text-ink-soft">Đang tải…</p>
+              <p className="text-lg text-ink-soft">{t.loading}</p>
             ) : (
               <JoinForm
                 code={code}

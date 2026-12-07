@@ -2,6 +2,27 @@
 
 import { QRCodeSVG } from 'qrcode.react'
 import { useState, useSyncExternalStore } from 'react'
+import { texts } from '@/i18n/lang'
+import { useTexts } from '@/i18n/LangProvider'
+
+const T = texts({
+  vi: {
+    shrink: 'Thu nhỏ mã QR',
+    open: 'Mở mã QR',
+    scan: 'Quét để vào bàn',
+    code: 'Mã bàn',
+    tapShrink: 'Chạm để thu nhỏ',
+    tapShow: 'Chạm để hiện QR',
+  },
+  en: {
+    shrink: 'Shrink QR code',
+    open: 'Show QR code',
+    scan: 'Scan to join',
+    code: 'Table code',
+    tapShrink: 'Tap to shrink',
+    tapShow: 'Tap to show QR',
+  },
+})
 
 const noop = () => () => {}
 
@@ -10,6 +31,7 @@ const noop = () => () => {}
  * smaller QR so the leaderboard below gets the room.
  */
 export function JoinQr({ code, compact = false }: { code: string; compact?: boolean }) {
+  const t = useTexts(T)
   const [open, setOpen] = useState(true)
   // window.location only exists on the client; '' during SSR.
   const origin = useSyncExternalStore(
@@ -24,7 +46,7 @@ export function JoinQr({ code, compact = false }: { code: string; compact?: bool
       type="button"
       onClick={() => setOpen((o) => !o)}
       aria-expanded={open}
-      aria-label={open ? 'Thu nhỏ mã QR' : 'Mở mã QR'}
+      aria-label={open ? t.shrink : t.open}
       className={`wood-panel flex w-full items-center gap-3 text-left ${compact ? 'p-2' : 'p-3'}`}
     >
       {open && origin && (
@@ -33,11 +55,11 @@ export function JoinQr({ code, compact = false }: { code: string; compact?: bool
         </span>
       )}
       <span className="flex min-w-0 flex-col">
-        <span className="text-sm font-semibold opacity-80">{open ? 'Quét để vào bàn' : 'Mã bàn'}</span>
+        <span className="text-sm font-semibold opacity-80">{open ? t.scan : t.code}</span>
         <span className="font-display text-[30px] leading-tight font-extrabold tracking-wider whitespace-nowrap">
           {code}
         </span>
-        <span className="text-xs opacity-70">{open ? 'Chạm để thu nhỏ' : 'Chạm để hiện QR'}</span>
+        <span className="text-xs opacity-70">{open ? t.tapShrink : t.tapShow}</span>
       </span>
     </button>
   )

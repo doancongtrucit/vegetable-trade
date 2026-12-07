@@ -30,6 +30,10 @@ describe('hostErrorMessage', () => {
   it('has a generic fallback', () => {
     expect(hostErrorMessage('HTTP_500')).toMatch(/thử lại/)
   })
+  it('speaks English for lang en', () => {
+    expect(hostErrorMessage('FORBIDDEN', 'en')).toBe('You are no longer the host')
+    expect(hostErrorMessage('HTTP_500', 'en')).toMatch(/try again/)
+  })
 })
 
 describe('moveVegAction (drag & drop on the track)', () => {

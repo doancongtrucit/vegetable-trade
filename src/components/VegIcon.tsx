@@ -1,5 +1,6 @@
 import { VegArt } from '@/components/VegArt'
 import { VEGETABLES, type VegId } from '@/game/vegetables'
+import { useVegName } from '@/i18n/LangProvider'
 
 interface Props {
   id: VegId
@@ -11,13 +12,14 @@ interface Props {
 /** Mini vegetable card: card-coloured tile with a white border and the vegetable drawing. */
 export function VegIcon({ id, size = 40, className = '' }: Props) {
   const veg = VEGETABLES[id]
+  const vegName = useVegName()
   // Border/shadow thickness: proportional for numeric sizes, a fixed 3px for CSS lengths.
   const px = (f: number, min: number) =>
     typeof size === 'number' ? `${Math.max(min, size * f)}px` : `${min + 1}px`
   return (
     <span
       role="img"
-      aria-label={veg.name}
+      aria-label={vegName(id)}
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[24%] ${className}`}
       style={{
         width: size,
