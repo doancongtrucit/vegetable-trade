@@ -28,6 +28,7 @@ const INITIAL: FakeRoomState = {
     round: 0,
     prices: { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
     crash_to: 0,
+    last_crashes: null,
     version: 1,
     updated_at: NOW,
   },

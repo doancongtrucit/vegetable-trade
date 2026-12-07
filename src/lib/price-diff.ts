@@ -11,12 +11,15 @@ export function diffPrices(prev: VegRecord, next: VegRecord): Record<VegId, Pric
   return out
 }
 
-/** Vegetables that crashed: price went down while the round advanced (undo/manual edits never count). */
+/**
+ * Vegetables that crashed: the round advanced and the server recorded a crash for them in
+ * `last_crashes` (undo / manual edits never count; a crash back to the same price still does).
+ */
 export function crashedVegs(
-  prev: { prices: VegRecord; round: number } | null,
-  next: { prices: VegRecord; round: number } | null,
+  prev: { round: number } | null,
+  next: { round: number; last_crashes: VegRecord | null } | null,
 ): VegId[] {
-  if (!prev || !next || next.round <= prev.round) return []
-  const diff = diffPrices(prev.prices, next.prices)
-  return VEG_IDS.filter((id) => diff[id] === 'down')
+  if (!prev || !next || next.round <= prev.round || !next.last_crashes) return []
+  const crashes = next.last_crashes
+  return VEG_IDS.filter((id) => (crashes[id] ?? 0) > 0)
 }

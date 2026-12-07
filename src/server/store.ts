@@ -10,6 +10,8 @@ export interface RoomRow {
   round: number
   prices: VegRecord
   crash_to: CrashTo
+  /** Crashes of the round that produced this state; null after any other write. */
+  last_crashes: VegRecord | null
   version: number
   updated_at: string
 }
@@ -53,24 +55,28 @@ export interface RoomStore {
   updateRoom(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>,
+    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
   ): Promise<boolean>
   /** Atomic: version-checked room write + event append. Returns null on version mismatch (nothing written). */
   updateRoomWithEvent(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>,
+    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
     event: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone' | 'room_id'>,
   ): Promise<EventRow | null>
   /** Atomic: version-checked room write + mark event undone. False on version mismatch (nothing written). */
   updateRoomAndMarkUndone(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>,
+    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>,
     eventId: string,
   ): Promise<boolean>
   lastActiveEvent(roomId: string): Promise<EventRow | null>
-  clearEvents(roomId: string): Promise<void>
+  /**
+   * Atomic new game: version-checked reset to setup / round 0 / `prices` (last_crashes null),
+   * delete the room's events and zero every player's counts. False on version mismatch.
+   */
+  newGame(roomId: string, expectedVersion: number, prices: VegRecord): Promise<boolean>
   listPlayers(roomId: string): Promise<PlayerRow[]>
   insertPlayer(roomId: string, name: string, tokenHash: string | null): Promise<PlayerRow>
   getPlayerTokenHash(playerId: string): Promise<string | null>
@@ -79,5 +85,4 @@ export interface RoomStore {
     patch: Partial<Pick<PlayerRow, 'name' | 'counts'>>,
   ): Promise<PlayerRow>
   deletePlayer(playerId: string): Promise<void>
-  resetAllCounts(roomId: string): Promise<void>
 }

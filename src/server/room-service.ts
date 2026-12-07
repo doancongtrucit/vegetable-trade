@@ -78,8 +78,10 @@ async function writeRoom(
   patch: Parameters<RoomStore['updateRoom']>[2],
   expectedVersion: number = room.version,
 ): Promise<RoomRow> {
-  if (!(await store.updateRoom(room.id, expectedVersion, patch))) throw new GameError('CONFLICT')
-  return { ...room, ...patch, version: expectedVersion + 1 }
+  // Only a confirmed round records crashes; every other write clears them.
+  const full = { last_crashes: null, ...patch }
+  if (!(await store.updateRoom(room.id, expectedVersion, full))) throw new GameError('CONFLICT')
+  return { ...room, ...full, version: expectedVersion + 1 }
 }
 
 type RoomPatch = Parameters<RoomStore['updateRoom']>[2]
@@ -91,10 +93,11 @@ async function writeRoomWithEvent(
   event: Parameters<RoomStore['updateRoomWithEvent']>[3],
   expectedVersion: number = room.version,
 ): Promise<RoomRow> {
-  if (!(await store.updateRoomWithEvent(room.id, expectedVersion, patch, event))) {
+  const full = { last_crashes: null, ...patch }
+  if (!(await store.updateRoomWithEvent(room.id, expectedVersion, full, event))) {
     throw new GameError('CONFLICT')
   }
-  return { ...room, ...patch, version: expectedVersion + 1 }
+  return { ...room, ...full, version: expectedVersion + 1 }
 }
 
 export async function createRoom(
@@ -106,7 +109,14 @@ export async function createRoom(
   for (let i = 0; i < 20 && (await store.getRoomByCode(code)); i++) code = newRoomCode()
   if (await store.getRoomByCode(code)) throw new GameError('CONFLICT', 'no free room code')
   const room = await store.createRoom(
-    { code, status: 'setup', round: 0, prices: randomInitialPrices(), crash_to: 0 },
+    {
+      code,
+      status: 'setup',
+      round: 0,
+      prices: randomInitialPrices(),
+      crash_to: 0,
+      last_crashes: null,
+    },
     { host_token_hash: hash(hostToken), pin_hash: hash(pin) },
   )
   return { room, hostToken, pin }
@@ -163,7 +173,12 @@ export async function hostAction(
       return writeRoomWithEvent(
         store,
         room,
-        { prices, round, status: round >= TOTAL_ROUNDS ? 'finished' : 'playing' },
+        {
+          prices,
+          round,
+          status: round >= TOTAL_ROUNDS ? 'finished' : 'playing',
+          last_crashes: crashes,
+        },
         { kind: 'round', before: room.prices, after: prices, increments, crashes },
         action.expectedVersion,
       )
@@ -184,8 +199,13 @@ export async function hostAction(
       if (!event) throw new GameError('NOTHING_TO_UNDO')
       const patch =
         event.kind === 'round'
-          ? { prices: event.before, round: room.round - 1, status: 'playing' as const }
-          : { prices: event.before }
+          ? {
+              prices: event.before,
+              round: room.round - 1,
+              status: 'playing' as const,
+              last_crashes: null,
+            }
+          : { prices: event.before, last_crashes: null }
       if (!(await store.updateRoomAndMarkUndone(room.id, room.version, patch, event.id))) {
         throw new GameError('CONFLICT')
       }
@@ -195,14 +215,16 @@ export async function hostAction(
       if (action.value !== 0 && action.value !== 1) throw new GameError('BAD_REQUEST')
       return writeRoom(store, room, { crash_to: action.value })
     case 'newGame': {
-      const updated = await writeRoom(store, room, {
+      const prices = randomInitialPrices()
+      if (!(await store.newGame(room.id, room.version, prices))) throw new GameError('CONFLICT')
+      return {
+        ...room,
         status: 'setup',
         round: 0,
-        prices: randomInitialPrices(),
-      })
-      await store.clearEvents(room.id)
-      await store.resetAllCounts(room.id)
-      return updated
+        prices,
+        last_crashes: null,
+        version: room.version + 1,
+      }
     }
     case 'addPlayer':
       await store.insertPlayer(room.id, checkName(action.name), null)

@@ -38,7 +38,9 @@ function checkName(name: unknown): string {
 }
 
 function bump(s: FakeRoomState, patch: Partial<RoomRow>): FakeRoomState {
-  return { ...s, prevRoom: s.room, room: { ...s.room, ...patch, version: s.room.version + 1 } }
+  // like room-service: only a confirmed round records crashes
+  const room = { ...s.room, last_crashes: null, ...patch, version: s.room.version + 1 }
+  return { ...s, prevRoom: s.room, room }
 }
 
 function findPlayer(s: FakeRoomState, id: string): PlayerRow {
@@ -67,9 +69,10 @@ export function fakeHostAction(
       need(room, 'playing')
       if (!isValidIncrements(action.increments)) fail('BAD_REQUEST')
       if (action.expectedVersion !== room.version) fail('CONFLICT')
-      const { prices } = applyIncrements(room.prices, action.increments, room.crash_to)
+      const { prices, crashes } = applyIncrements(room.prices, action.increments, room.crash_to)
       const round = room.round + 1
-      const next = bump(s, { prices, round, status: round >= TOTAL_ROUNDS ? 'finished' : 'playing' })
+      const status = round >= TOTAL_ROUNDS ? 'finished' : 'playing'
+      const next = bump(s, { prices, round, status, last_crashes: crashes })
       return { ...next, history: [...s.history, { kind: 'round', before: room.prices }] }
     }
     case 'manual': {

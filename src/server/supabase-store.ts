@@ -1,11 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { zeroRecord } from '@/game/vegetables'
+import { zeroRecord, type VegRecord } from '@/game/vegetables'
 import { GameError } from './errors'
 import type { EventRow, PlayerRow, RoomRow, RoomSecrets, RoomStore } from './store'
 
-type RoomPatch = Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>
+type RoomPatch = Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes'>>
 
-const ROOM_COLS = 'id, code, status, round, prices, crash_to, version, updated_at'
+const ROOM_COLS = 'id, code, status, round, prices, crash_to, last_crashes, version, updated_at'
 const PLAYER_COLS = 'id, room_id, name, counts, updated_at'
 
 function fail(op: string, error: { message: string }): never {
@@ -119,9 +119,14 @@ export class SupabaseStore implements RoomStore {
     return (data[0] as EventRow | undefined) ?? null
   }
 
-  async clearEvents(roomId: string): Promise<void> {
-    const { error } = await this.db.from('room_events').delete().eq('room_id', roomId)
-    if (error) fail('clearEvents', error)
+  async newGame(roomId: string, expectedVersion: number, prices: VegRecord): Promise<boolean> {
+    const { data, error } = await this.db.rpc('room_new_game', {
+      p_room_id: roomId,
+      p_expected_version: expectedVersion,
+      p_prices: prices,
+    })
+    if (error) fail('newGame', error)
+    return data === true
   }
 
   async listPlayers(roomId: string): Promise<PlayerRow[]> {
@@ -180,13 +185,5 @@ export class SupabaseStore implements RoomStore {
   async deletePlayer(playerId: string): Promise<void> {
     const { error } = await this.db.from('players').delete().eq('id', playerId)
     if (error) fail('deletePlayer', error)
-  }
-
-  async resetAllCounts(roomId: string): Promise<void> {
-    const { error } = await this.db
-      .from('players')
-      .update({ counts: zeroRecord() })
-      .eq('room_id', roomId)
-    if (error) fail('resetAllCounts', error)
   }
 }

@@ -16,6 +16,7 @@ const FAKE_ROOM: RoomRow = {
   round: 2,
   prices: { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
   crash_to: 0,
+  last_crashes: null,
   version: 1,
   updated_at: '2026-12-07T00:00:00.000Z',
 }
@@ -41,7 +42,9 @@ interface State {
 }
 
 function next(s: State, patch: Partial<RoomRow>): State {
-  return { prevRoom: s.room, room: { ...s.room, ...patch, version: s.room.version + 1 } }
+  // like the server: only a confirmed round records crashes
+  const room = { ...s.room, last_crashes: null, ...patch, version: s.room.version + 1 }
+  return { prevRoom: s.room, room }
 }
 
 export function DevBoardPreview() {
@@ -52,17 +55,18 @@ export function DevBoardPreview() {
     setState((s) => {
       const inc = zeroRecord()
       for (const id of VEG_IDS) inc[id] = Math.floor(Math.random() * 3)
-      const { prices } = applyIncrements(s.room.prices, inc, s.room.crash_to)
+      const { prices, crashes } = applyIncrements(s.room.prices, inc, s.room.crash_to)
       const round = Math.min(s.room.round + 1, TOTAL_ROUNDS)
-      return next(s, { prices, round, status: round >= TOTAL_ROUNDS ? 'finished' : 'playing' })
+      const status = round >= TOTAL_ROUNDS ? 'finished' : 'playing'
+      return next(s, { prices, round, status, last_crashes: crashes })
     })
 
   const crashTomato = () =>
     setState((s) => {
       const inc = zeroRecord()
       inc.tomato = MAX_PRICE - s.room.prices.tomato + 1 // exactly one step past MAX_PRICE
-      const { prices } = applyIncrements(s.room.prices, inc, s.room.crash_to)
-      return next(s, { prices, round: s.room.round + 1, status: 'playing' })
+      const { prices, crashes } = applyIncrements(s.room.prices, inc, s.room.crash_to)
+      return next(s, { prices, round: s.room.round + 1, status: 'playing', last_crashes: crashes })
     })
 
   const undoLikeDrop = () =>

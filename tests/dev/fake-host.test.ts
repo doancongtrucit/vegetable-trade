@@ -11,6 +11,7 @@ const initial = (): FakeRoomState => ({
     round: 0,
     prices: { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
     crash_to: 0,
+    last_crashes: null,
     version: 1,
     updated_at: '',
   },
@@ -40,7 +41,9 @@ describe('fakeHostAction (dev preview)', () => {
     })
     expect(s.room.prices.tomato).toBe(0) // 4 -> 5 -> crash 0
     expect(s.room.round).toBe(1)
+    expect(s.room.last_crashes?.tomato).toBe(1)
     s = fakeHostAction(s, { type: 'undo' })
+    expect(s.room.last_crashes).toBeNull()
     expect(s.room.prices.tomato).toBe(4)
     expect(s.room.round).toBe(0)
     expect(thrown(() => fakeHostAction(s, { type: 'undo' }))).toBe('NOTHING_TO_UNDO')

@@ -138,6 +138,29 @@ describe('rounds', () => {
     expect(ev.kind).toBe('round')
     expect(ev.crashes!.tomato).toBe(1)
     expect(ev.before.tomato).toBe(4)
+    expect(room.last_crashes).toEqual(rec(1))
+    expect((await store.getRoomByCode(roomCode))!.last_crashes).toEqual(rec(1))
+  })
+
+  it('last_crashes is cleared by undo, manual and setup writes', async () => {
+    const r = await started()
+    expect(r.last_crashes).toBeNull()
+    await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(3),
+      expectedVersion: r.version,
+    })
+    const undone = await hostAction(store, roomCode, token, { type: 'undo' })
+    expect(undone.last_crashes).toBeNull()
+    expect((await store.getRoomByCode(roomCode))!.last_crashes).toBeNull()
+    await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(3),
+      expectedVersion: undone.version,
+    })
+    const manual = await hostAction(store, roomCode, token, { type: 'manual', prices: rec() })
+    expect(manual.last_crashes).toBeNull()
+    expect((await store.getRoomByCode(roomCode))!.last_crashes).toBeNull()
   })
 
   it('rejects invalid increments', async () => {
@@ -224,9 +247,19 @@ describe('undo / manual / newGame', () => {
       increments: rec(1),
       expectedVersion: r.version,
     })
+    const before = (await store.getRoomByCode(roomCode))!
     const room = await hostAction(store, roomCode, token, { type: 'newGame' })
     expect(room.status).toBe('setup')
     expect(room.round).toBe(0)
+    expect(room.last_crashes).toBeNull()
+    expect(room.version).toBe(before.version + 1)
+    expect(await store.getRoomByCode(roomCode)).toMatchObject({
+      status: 'setup',
+      round: 0,
+      prices: room.prices,
+      last_crashes: null,
+      version: room.version,
+    })
     const players = await store.listPlayers(room.id)
     expect(players).toHaveLength(1)
     expect(players[0].counts).toEqual(rec())
@@ -356,5 +389,25 @@ describe('atomic room + event writes', () => {
     expect((await store.getRoomByCode(roomCode))!.round).toBe(1)
     const u = await hostAction(store, roomCode, token, { type: 'undo' })
     expect(u.round).toBe(0)
+  })
+
+  it('newGame with a stale version changes nothing', async () => {
+    const { player } = await joinAsPlayer(store, roomCode, 'An')
+    await hostAction(store, roomCode, token, {
+      type: 'updatePlayer',
+      playerId: player.id,
+      counts: rec(1, 2, 3, 4, 5),
+    })
+    const r = await started()
+    const room = await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(1),
+      expectedVersion: r.version,
+    })
+    const ok = await store.newGame(room.id, room.version - 1, rec())
+    expect(ok).toBe(false)
+    expect(await store.getRoomByCode(roomCode)).toMatchObject({ round: 1, version: room.version })
+    expect((await store.lastActiveEvent(room.id))!.kind).toBe('round')
+    expect((await store.listPlayers(room.id))[0].counts).toEqual(rec(1, 2, 3, 4, 5))
   })
 })
