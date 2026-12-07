@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+/** A fresh object per call, so the effects below re-run even for identical text. */
 interface ToastMsg {
   text: string
-  id: number
 }
 
 const SHOW_MS = 3500
@@ -17,7 +17,7 @@ export function useToast(): [ToastMsg | null, (text: string) => void] {
     const t = setTimeout(() => setMsg(null), SHOW_MS)
     return () => clearTimeout(t)
   }, [msg])
-  const show = useCallback((text: string) => setMsg({ text, id: Date.now() }), [])
+  const show = useCallback((text: string) => setMsg({ text }), [])
   return [msg, show]
 }
 

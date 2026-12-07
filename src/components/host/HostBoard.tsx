@@ -76,26 +76,32 @@ export function HostBoard({ backend, ...board }: Props) {
     }
   }, [playing, prices, crashTo, market, tornado, inc])
 
-  const onMoveVeg =
-    backend.isHost && room
-      ? async (id: VegId, level: number) => {
-          const move = moveVegAction(room, id, level, tornado)
-          if (!move) return null
-          if (move.kind === 'stage') {
-            dispatch({ type: 'set', id, value: move.steps })
-            return null
+  // Stable across player count saves (the track is memoized): only room / tornado / host change it.
+  const { run, showToast } = runner
+  const isHost = backend.isHost
+  const onMoveVeg = useMemo(
+    () =>
+      isHost && room
+        ? async (id: VegId, level: number) => {
+            const move = moveVegAction(room, id, level, tornado)
+            if (!move) return null
+            if (move.kind === 'stage') {
+              dispatch({ type: 'set', id, value: move.steps })
+              return null
+            }
+            if (move.kind === 'unreachable') {
+              showToast(
+                tornado
+                  ? t.tornadoNoCrash(level)
+                  : t.cantReach(room.crash_to, level),
+              )
+              return 'UNREACHABLE'
+            }
+            return run(move.action)
           }
-          if (move.kind === 'unreachable') {
-            runner.showToast(
-              tornado
-                ? t.tornadoNoCrash(level)
-                : t.cantReach(room.crash_to, level),
-            )
-            return 'UNREACHABLE'
-          }
-          return runner.run(move.action)
-        }
-      : undefined
+        : undefined,
+    [isHost, room, tornado, showToast, run, t],
+  )
 
   return (
     <BoardView {...board} onMoveVeg={onMoveVeg} moveDisabled={runner.pending} staged={staged}>

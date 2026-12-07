@@ -1,13 +1,13 @@
 'use client'
 
 import { LayoutGroup, motion } from 'motion/react'
-import { useRef, useState } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { VegIcon } from '@/components/VegIcon'
 import { MAX_PRICE, MIN_PRICE, priceLevels } from '@/game/engine'
 import { VEG_IDS, type VegId, type VegRecord } from '@/game/vegetables'
 import { texts } from '@/i18n/lang'
 import { useTexts, useVegName } from '@/i18n/LangProvider'
-import { priceMove, TONE_COLOR } from '@/lib/market'
+import { priceMove, TONE_COLOR, type PriceMove } from '@/lib/market'
 import { type DragPoint, VegToken } from './VegToken'
 
 const T = texts({
@@ -22,6 +22,7 @@ const MARKET_LEVELS = priceLevels(true).reverse()
 const BANNER = { opacity: [0, 1, 1, 0], scale: [0.6, 1.12, 1, 0.95] }
 const BANNER_REDUCED = { opacity: [0, 1, 1, 0] }
 const BANNER_TRANSITION = { duration: 1.2, times: [0, 0.15, 0.82, 1] }
+const NONE: VegId[] = []
 
 interface Props {
   prices: VegRecord
@@ -54,17 +55,28 @@ interface Drop {
 
 /** Rows are size containers, so numerals and tokens scale to the height left for the track. */
 const ROW_STYLE = { containerType: 'size' } as const
-const NUMERAL_SIZE = 'min(84px, 84cqh)'
+const NUMERAL_SIZE = 'min(64px, 78cqh)'
 /** Also bounded by the row width, so a phone in portrait gets smaller tokens. */
-const TOKEN_SIZE = 'min(104px, 74cqh, 10cqw)'
-/** With four or more on one level the name pills would not fit: show only the move chip. */
-const COMPACT_AT = 4
+const TOKEN_SIZE = 'min(76px, 70cqh, 10cqw)'
 
-/** The 0–5 price ladder: six cream paper cards with each vegetable's token on its level. */
-export function PriceTrack({
+/**
+ * Where a crash stands for the room update `key`: `spent` once the shown prices move on from
+ * the ones that update produced (the host stages or drags the next round).
+ */
+interface CrashSeen {
+  key: number
+  prices: VegRecord
+  spent: boolean
+}
+
+/**
+ * The 0–5 price ladder: six cream paper cards with each vegetable's token on its level.
+ * Memoized: player count saves re-render the board but change none of these props.
+ */
+export const PriceTrack = memo(function PriceTrack({
   prices,
   market = false,
-  staged = [],
+  staged = NONE,
   crashed,
   crashKey,
   reduced,
@@ -80,14 +92,31 @@ export function PriceTrack({
   const [drop, setDrop] = useState<Drop | null>(null)
 
   // The optimistic drop only applies to the prices it was made on (crashKey = room version).
-  const shown =
-    drop && drop.version === crashKey && drop.basis === prices
-      ? { ...prices, [drop.id]: drop.level }
-      : prices
+  const dropShown = drop && drop.version === crashKey && drop.basis === prices ? drop : null
+  const shown = useMemo(
+    () => (dropShown ? { ...prices, [dropShown.id]: dropShown.level } : prices),
+    [prices, dropShown],
+  )
   const canDrag = Boolean(onMoveVeg) && !moveDisabled
+  const moves = useMemo(() => {
+    const out = {} as Record<VegId, PriceMove | null>
+    for (const id of VEG_IDS) out[id] = priceMove(reference, shown, id)
+    return out
+  }, [reference, shown])
+
+  // The crash shake + delayed drop belongs to the room update that recorded it. `crashed` stays
+  // set for the whole next round, so once the shown prices move on (the host stages or drags),
+  // crashed tokens slide like the others instead of shaking again and moving late.
+  const [crashSeen, setCrashSeen] = useState<CrashSeen>({ key: crashKey, prices, spent: false })
+  if (crashSeen.key !== crashKey) {
+    setCrashSeen({ key: crashKey, prices, spent: false })
+  } else if (!crashSeen.spent && (crashSeen.prices !== prices || dropShown)) {
+    setCrashSeen({ ...crashSeen, spent: true })
+  }
+  const landing = crashSeen.key === crashKey && !crashSeen.spent ? crashed : NONE
 
   /** Price row under a client-space point (by height only, so a sloppy drop still lands). */
-  function levelAt(point: DragPoint): number | null {
+  const levelAt = useCallback((point: DragPoint): number | null => {
     const track = trackRef.current?.getBoundingClientRect()
     if (!track || point.x < track.left - 40 || point.x > track.right + 40) return null
     const rows = trackRef.current?.querySelectorAll<HTMLElement>('[data-price-level]') ?? []
@@ -96,22 +125,37 @@ export function PriceTrack({
       if (point.y >= r.top - 4 && point.y <= r.bottom + 4) return Number(row.dataset.priceLevel)
     }
     return null
-  }
+  }, [])
 
-  function onDragMove(id: VegId, point: DragPoint) {
-    if (dragging !== id) setDragging(id)
-    const level = levelAt(point)
-    if (level !== hoverLevel) setHoverLevel(level)
-  }
+  // Token handlers are shared and stable (VegToken is memoized); setting the same state again
+  // is a no-op render, so the drag move needs no current values.
+  const onDragMove = useCallback(
+    (id: VegId, point: DragPoint) => {
+      setDragging(id)
+      setHoverLevel(levelAt(point))
+    },
+    [levelAt],
+  )
 
-  async function onDrop(id: VegId, point: DragPoint) {
-    const level = levelAt(point)
-    setDragging(null)
-    setHoverLevel(null)
-    if (level === null || level === shown[id] || !onMoveVeg) return
-    setDrop({ id, level, version: crashKey, basis: prices })
-    if ((await onMoveVeg(id, level)) !== null) setDrop(null)
-  }
+  // The drop reads the latest render's values through a ref, kept stable for the tokens.
+  const latest = useRef({ shown, prices, crashKey, onMoveVeg })
+  useLayoutEffect(() => {
+    latest.current = { shown, prices, crashKey, onMoveVeg }
+  })
+  const onDrop = useCallback(
+    (id: VegId, point: DragPoint) => {
+      const level = levelAt(point)
+      setDragging(null)
+      setHoverLevel(null)
+      const { shown, prices, crashKey, onMoveVeg } = latest.current
+      if (level === null || level === shown[id] || !onMoveVeg) return
+      setDrop({ id, level, version: crashKey, basis: prices })
+      void onMoveVeg(id, level).then((err) => {
+        if (err !== null) setDrop(null)
+      })
+    },
+    [levelAt],
+  )
 
   const levels = market ? MARKET_LEVELS : LEVELS
   return (
@@ -136,7 +180,7 @@ export function PriceTrack({
               style={{ ...ROW_STYLE, zIndex: dragging && here.includes(dragging) ? 30 : undefined }}
               aria-label={t.price(level)}
             >
-              <span className="flex w-12 shrink-0 flex-col items-center fit:w-[84px]">
+              <span className="flex w-12 shrink-0 flex-col items-center fit:w-[72px]">
                 <span
                   className="font-display leading-none font-extrabold text-ink"
                   style={{ fontSize: NUMERAL_SIZE, textShadow: '0 2px 0 var(--paper-edge)' }}
@@ -159,16 +203,16 @@ export function PriceTrack({
                   <VegToken
                     key={id}
                     id={id}
-                    crashed={crashed.includes(id)}
+                    crashed={landing.includes(id)}
                     crashKey={crashKey}
                     reduced={reduced}
                     size={TOKEN_SIZE}
-                    compact={here.length >= COMPACT_AT}
+                    crowd={here.length}
                     staged={staged.includes(id)}
-                    move={priceMove(reference, shown, id)}
+                    move={moves[id]}
                     draggable={canDrag}
-                    onDragMove={(p) => onDragMove(id, p)}
-                    onDrop={(p) => void onDrop(id, p)}
+                    onDragMove={onDragMove}
+                    onDrop={onDrop}
                   />
                 ))}
               </div>
@@ -203,4 +247,4 @@ export function PriceTrack({
       )}
     </div>
   )
-}
+})

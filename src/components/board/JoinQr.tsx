@@ -27,12 +27,19 @@ const T = texts({
 const noop = () => () => {}
 
 /**
- * Room code plus a QR of /r/<code>; tap to collapse/expand. `compact` (during play) uses a
- * smaller QR so the leaderboard below gets the room.
+ * Room code plus a QR of /r/<code>; tap to collapse/expand. `compact` (during play): players
+ * have joined, so the QR folds away (the code stays, a tap brings the QR back) and the chart
+ * and leaderboard below get the room.
  */
 export function JoinQr({ code, compact = false }: { code: string; compact?: boolean }) {
   const t = useTexts(T)
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(!compact)
+  // Follow the game phase (setup → play folds it, a new game opens it); taps still toggle.
+  const [phase, setPhase] = useState(compact)
+  if (phase !== compact) {
+    setPhase(compact)
+    setOpen(!compact)
+  }
   // window.location only exists on the client; '' during SSR.
   const origin = useSyncExternalStore(
     noop,

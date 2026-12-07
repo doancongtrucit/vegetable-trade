@@ -3,17 +3,20 @@
 import { useEffect, useRef } from 'react'
 import { VEG_IDS } from '@/game/vegetables'
 import { crashedVegs } from '@/lib/price-diff'
-import { sfx } from '@/lib/sfx'
+import { installAudioUnlock, sfx } from '@/lib/sfx'
 import type { PlayerRow, RoomRow } from '@/server/store'
 
 /**
  * Sounds on the shared board for live room updates: game start, a round landing (coin, or the
  * crash sound if something crashed), undo, a new player joining, and the end-of-game fanfare.
- * The first snapshot after loading is silent.
+ * The first snapshot after loading is silent. Also unlocks audio on the first tap anywhere,
+ * since these sounds start from realtime updates rather than from a gesture.
  */
 export function useBoardSounds(prevRoom: RoomRow | null, room: RoomRow | null, players: PlayerRow[]) {
   const version = room?.version ?? null
   const seenPlayers = useRef<number | null>(null)
+
+  useEffect(() => installAudioUnlock(), [])
 
   useEffect(() => {
     if (!room || !prevRoom || prevRoom.version === room.version) return

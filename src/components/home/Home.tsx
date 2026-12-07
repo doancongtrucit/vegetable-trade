@@ -42,7 +42,7 @@ const LINK = 'underline decoration-paper/40 underline-offset-2 hover:text-paper 
 export function Home() {
   const t = useTexts(T)
   return (
-    <main className="wood-table relative flex min-h-dvh flex-1 flex-col items-center justify-center gap-6 p-5">
+    <main className="wood-table relative flex min-h-dvh flex-1 flex-col items-center justify-center gap-6 p-5 pt-16 sm:pt-5">
       <div className="absolute top-4 right-4">
         <LangSwitch />
       </div>
@@ -80,14 +80,11 @@ export function Home() {
             @doancongtrucit
           </a>
         </p>
-        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <span className="text-paper/60">{t.support}:</span>
           <a className={LINK} href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer">
             {t.report}
           </a>
-          <span aria-hidden className="text-paper/40">
-            ·
-          </span>
           <a className={LINK} href={REPO_URL} target="_blank" rel="noopener noreferrer">
             {t.source}
           </a>

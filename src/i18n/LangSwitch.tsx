@@ -21,7 +21,7 @@ export function LangSwitch({ tone = 'wood', compact = false }: { tone?: 'wood' |
         type="button"
         onClick={() => setLang(next)}
         aria-label={`${NAME[lang]} → ${NAME[next]}`}
-        className={`flex size-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold ${frame}`}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold ${frame}`}
       >
         {LABEL[lang]}
       </button>
@@ -41,7 +41,7 @@ export function LangSwitch({ tone = 'wood', compact = false }: { tone?: 'wood' |
           aria-pressed={lang === l}
           aria-label={NAME[l]}
           onClick={() => setLang(l)}
-          className={`min-w-11 rounded-full px-2.5 py-1.5 tracking-wide ${
+          className={`min-h-10 min-w-11 rounded-full px-2.5 tracking-wide ${
             lang === l ? 'bg-amber-400 text-ink shadow' : 'opacity-75'
           }`}
         >

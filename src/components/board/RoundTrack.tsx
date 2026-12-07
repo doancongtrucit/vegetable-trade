@@ -1,6 +1,7 @@
 'use client'
 
 import { motion } from 'motion/react'
+import { memo } from 'react'
 import { texts } from '@/i18n/lang'
 import { useTexts } from '@/i18n/LangProvider'
 import type { RoundSlot } from '@/lib/turns'
@@ -27,9 +28,10 @@ interface Props {
 
 /**
  * Every round of the game as a pill with its first player: finished rounds ticked off, the
- * current one lifted and labelled "Đi trước", the next one marked "Vòng sau".
+ * current one lifted and labelled "Đi trước", the next one marked "Vòng sau". Memoized: the
+ * board passes the same slots until the round or the turn order's names change.
  */
-export function RoundTrack({ slots, reduced }: Props) {
+export const RoundTrack = memo(function RoundTrack({ slots, reduced }: Props) {
   const t = useTexts(T)
   if (slots.length === 0) return null
   const currentIdx = slots.findIndex((s) => s.state === 'current')
@@ -76,4 +78,4 @@ export function RoundTrack({ slots, reduced }: Props) {
       })}
     </ol>
   )
-}
+})

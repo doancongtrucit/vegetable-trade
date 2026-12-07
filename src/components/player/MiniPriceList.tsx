@@ -14,7 +14,7 @@ import {
   referencePrices,
   TONE_COLOR,
 } from '@/lib/market'
-import { useCrashAlert } from '@/lib/crash-alert'
+import { useCrashVibration } from '@/lib/crash-alert'
 import { crashedVegs, diffPrices } from '@/lib/price-diff'
 import type { RoomRow } from '@/server/store'
 import { texts } from '@/i18n/lang'
@@ -58,7 +58,7 @@ export function MiniPriceList({ room, prevRoom }: { room: RoomRow; prevRoom: Roo
   const vegName = useVegName()
   const diff = prevRoom ? diffPrices(prevRoom.prices, room.prices) : null
   const crashed = crashedVegs(prevRoom, room)
-  useCrashAlert(room.version, crashed.length > 0, 'vibrate')
+  useCrashVibration(room.version, crashed.length > 0)
   const reference = referencePrices(room)
   const series = priceSeries(room)
 

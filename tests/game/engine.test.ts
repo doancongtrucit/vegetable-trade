@@ -6,41 +6,15 @@ import {
   MAX_PRICE,
   MIN_PRICE,
   priceLevels,
-  randomInitialPrices,
   TOTAL_ROUNDS,
 } from '@/game/engine'
-import { VEG_IDS, zeroRecord } from '@/game/vegetables'
-
-function mulberry32(seed: number): () => number {
-  let a = seed
-  return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+import { zeroRecord } from '@/game/vegetables'
 
 describe('constants', () => {
   it('exposes price bounds and round count', () => {
     expect(MIN_PRICE).toBe(0)
     expect(MAX_PRICE).toBe(5)
     expect(TOTAL_ROUNDS).toBe(6)
-  })
-})
-
-describe('randomInitialPrices', () => {
-  it('is always a permutation of 0..4', () => {
-    for (let seed = 1; seed <= 50; seed++) {
-      const p = randomInitialPrices(mulberry32(seed))
-      expect(VEG_IDS.map((id) => p[id]).sort()).toEqual([0, 1, 2, 3, 4])
-    }
-  })
-
-  it('works with the default rng', () => {
-    const p = randomInitialPrices()
-    expect(VEG_IDS.map((id) => p[id]).sort()).toEqual([0, 1, 2, 3, 4])
   })
 })
 
@@ -90,7 +64,8 @@ describe('isValidPrices', () => {
     expect(isValidPrices({ ...ok, tomato: 6 })).toBe(false)
     expect(isValidPrices({ ...ok, tomato: -1 })).toBe(false)
     expect(isValidPrices({ ...ok, tomato: 2.5 })).toBe(false)
-    const { corn: _corn, ...missing } = ok
+    const missing: Partial<typeof ok> = { ...ok }
+    delete missing.corn
     expect(isValidPrices(missing)).toBe(false)
     expect(isValidPrices(null)).toBe(false)
     expect(isValidPrices('x')).toBe(false)
@@ -106,7 +81,8 @@ describe('isValidIncrements', () => {
     expect(isValidIncrements({ ...zeroRecord(), tomato: 11 })).toBe(false)
     expect(isValidIncrements({ ...zeroRecord(), tomato: -1 })).toBe(false)
     expect(isValidIncrements({ ...zeroRecord(), tomato: 1.5 })).toBe(false)
-    const { corn: _corn, ...missing } = zeroRecord()
+    const missing: Partial<ReturnType<typeof zeroRecord>> = zeroRecord()
+    delete missing.corn
     expect(isValidIncrements(missing)).toBe(false)
     expect(isValidIncrements(undefined)).toBe(false)
   })

@@ -11,20 +11,6 @@ export const MAX_INCREMENT = 10
 
 export type CrashTo = 0 | 1
 
-/** Random permutation of {0,1,2,3,4} across the vegetables (Fisher-Yates). */
-export function randomInitialPrices(rng: () => number = Math.random): VegRecord {
-  const values = [0, 1, 2, 3, 4]
-  for (let i = values.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1))
-    ;[values[i], values[j]] = [values[j], values[i]]
-  }
-  const prices = zeroRecord()
-  VEG_IDS.forEach((id, idx) => {
-    prices[id] = values[idx]
-  })
-  return prices
-}
-
 /** Price the market card skips: "Biến động thị trường" goes 3 → 5. */
 export const MARKET_SKIPPED_PRICE = 4
 

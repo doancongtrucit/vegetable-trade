@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
 import { Stepper } from '@/components/ui/Stepper'
-import { BTN_PAPER, BTN_PRIMARY } from '@/components/ui/styles'
+import { BTN_PAPER, BTN_PRIMARY, STEP_BTN } from '@/components/ui/styles'
 import { MAX_ROUNDS, MIN_ROUNDS } from '@/game/engine'
 import { defaultRounds, movePlayer } from '@/lib/turns'
 import type { HostAction } from '@/server/room-service'
@@ -56,9 +56,6 @@ interface Props {
   run: (action: HostAction) => Promise<string | null>
   onClose: () => void
 }
-
-const ARROW =
-  'flex size-10 items-center justify-center rounded-full border-2 border-paper-edge bg-white text-lg font-extrabold active:scale-90 disabled:opacity-30'
 
 /**
  * Asked at every start: the number of players (one round each, so it is the number of rounds)
@@ -149,7 +146,7 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
                 </span>
                 <button
                   type="button"
-                  className={ARROW}
+                  className={STEP_BTN}
                   aria-label={t.moveUp(name)}
                   disabled={i === 0}
                   onClick={() => setOrder(movePlayer(ids, id, -1))}
@@ -158,7 +155,7 @@ export function StartDialog({ players, pending, run, onClose }: Props) {
                 </button>
                 <button
                   type="button"
-                  className={ARROW}
+                  className={STEP_BTN}
                   aria-label={t.moveDown(name)}
                   disabled={i === ids.length - 1}
                   onClick={() => setOrder(movePlayer(ids, id, 1))}

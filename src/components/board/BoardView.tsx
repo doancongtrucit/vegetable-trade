@@ -1,7 +1,7 @@
 'use client'
 
 import { useReducedMotion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Leaderboard } from '@/components/Leaderboard'
 import type { VegId, VegRecord } from '@/game/vegetables'
 import { texts } from '@/i18n/lang'
@@ -9,7 +9,7 @@ import { useTexts } from '@/i18n/LangProvider'
 import { useBoardSounds } from '@/lib/use-board-sounds'
 import { priceSeries, referencePrices } from '@/lib/market'
 import { crashedVegs } from '@/lib/price-diff'
-import { roundSlots } from '@/lib/turns'
+import { orderedPlayers, roundSlots } from '@/lib/turns'
 import type { RoomStatus } from '@/lib/use-room'
 import type { PlayerRow, RoomRow } from '@/server/store'
 import { ConnectionDot } from './ConnectionDot'
@@ -66,14 +66,27 @@ export function BoardView({
   const t = useTexts(T)
   const reduced = useReducedMotion() ?? false
   // Crashes the server recorded for a round that just advanced; undo / manual edits just slide.
-  const crashed = crashedVegs(prevRoom, room)
+  const crashed = useMemo(() => crashedVegs(prevRoom, room), [prevRoom, room])
   useBoardSounds(prevRoom, room, players)
+
+  // Everything handed to the memoized track, ticker, chart and round strip is derived from the
+  // room only (its identity changes per realtime room update), so a player saving their counts
+  // re-renders the leaderboard but none of them.
+  const reference = useMemo(() => (room ? referencePrices(room) : null), [room])
+  const series = useMemo(() => (room ? priceSeries(room) : null), [room])
+  // The round strip shows only the leaders' names: key it on the turn order's ids and names,
+  // not on the players array (new on every count save). Its leader rows may hold older counts.
+  const turnKey = room
+    ? JSON.stringify(orderedPlayers(room, players).map((p) => [p.id, p.name]))
+    : ''
+  const slots = useMemo(
+    () => (room ? roundSlots(room, players) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- players only matter via turnKey
+    [room, turnKey],
+  )
 
   if (status === 'not_found') return <FullScreenMessage title={t.notFound} />
   if (!room) return <FullScreenMessage title={t.loading} status={status} />
-
-  const reference = referencePrices(room)
-  const slots = roundSlots(room, players)
 
   return (
     // `fit` (tablet landscape): exactly one screen. Otherwise the page scrolls and every part
@@ -102,7 +115,7 @@ export function BoardView({
       <Ticker prices={room.prices} reference={reference} />
 
       <div className="flex flex-col gap-3 wide:flex-row wide:gap-4 fit:min-h-0 fit:flex-1">
-        <div className="h-[max(330px,calc(100dvh-320px))] min-w-0 wide:flex-1 fit:h-auto fit:min-h-0">
+        <div className="h-[clamp(330px,calc(100dvh-320px),720px)] min-w-0 wide:flex-1 fit:h-auto fit:min-h-0">
           <PriceTrack
             prices={staged?.prices ?? room.prices}
             market={room.status !== 'setup' && room.market_mode}
@@ -116,13 +129,13 @@ export function BoardView({
           />
         </div>
         {/* Full screen and short on room: the column scrolls on its own, never over the panel. */}
-        <aside className="flex w-full shrink-0 flex-col gap-3 wide:w-[240px] fit:w-[300px] big:w-[380px] fit:min-h-0 fit:overflow-y-auto">
+        <aside className="flex w-full shrink-0 flex-col gap-3 wide:w-[240px] fit:w-[clamp(300px,28vw,460px)] fit:min-h-0 fit:overflow-y-auto">
 
           <div className="flex shrink-0 flex-col gap-3">
             <JoinQr code={code} compact={room.status !== 'setup'} />
             {/* Game over: the result needs the room more than the chart does. */}
-            {room.status !== 'finished' && (
-              <PriceChart series={priceSeries(room)} totalRounds={room.total_rounds} />
+            {room.status !== 'finished' && series && (
+              <PriceChart series={series} totalRounds={room.total_rounds} />
             )}
           </div>
           <div className="flex min-h-[120px] flex-1 flex-col">

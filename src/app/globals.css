@@ -10,8 +10,7 @@
 @custom-variant fit (@media (min-width: 1000px) and (min-height: 680px));
 /* Full-size round pad (narrower tablets get compact cards so the pad stays one row). */
 @custom-variant pad (@media (min-width: 1150px));
-/* Large monitors / TVs: wider side column so the track rows are not mostly empty. */
-@custom-variant big (@media (min-width: 1500px) and (min-height: 760px));
+
 
 :root {
   --wood-dark: #5b3a1e;

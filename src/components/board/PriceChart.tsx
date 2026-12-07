@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { MAX_PRICE } from '@/game/engine'
 import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
 import { texts } from '@/i18n/lang'
@@ -21,8 +22,17 @@ const NUDGE = 1.8
 const y = (price: number, idx: number) =>
   PAD.top + (MAX_PRICE - price) * Y_STEP + (idx - (VEG_IDS.length - 1) / 2) * NUDGE
 
-/** Line chart of every vegetable's price per round (start = "BĐ"), stock-terminal style. */
-export function PriceChart({ series, totalRounds }: { series: VegRecord[]; totalRounds: number }) {
+/**
+ * Line chart of every vegetable's price per round (start = "BĐ"), stock-terminal style.
+ * Memoized: the series only changes with the room.
+ */
+export const PriceChart = memo(function PriceChart({
+  series,
+  totalRounds,
+}: {
+  series: VegRecord[]
+  totalRounds: number
+}) {
   const t = useTexts(T)
   const vegName = useVegName()
   const last = series.length - 1
@@ -34,7 +44,7 @@ export function PriceChart({ series, totalRounds }: { series: VegRecord[]; total
         <span>{t.title}</span>
         <span className="text-xs font-semibold opacity-60">{t.byRound}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="block max-h-[200px]" role="img" aria-hidden>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="block max-h-[min(200px,max(80px,calc(100dvh-700px)))]" role="img" aria-hidden>
         {Array.from({ length: MAX_PRICE + 1 }, (_, p) => (
           <g key={p}>
             <line
@@ -123,4 +133,4 @@ export function PriceChart({ series, totalRounds }: { series: VegRecord[]; total
       </ul>
     </figure>
   )
-}
+})

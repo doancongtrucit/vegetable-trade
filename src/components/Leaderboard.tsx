@@ -83,7 +83,7 @@ export function Leaderboard({ players, prices, finished, expandable = false, den
                     type="button"
                     onClick={() => toggle(p.id)}
                     aria-expanded={open}
-                    className={`flex w-full items-center gap-2 px-1 text-left ${dense ? 'py-1' : 'py-2'}`}
+                    className={`flex w-full items-center gap-2 px-1 text-left ${dense ? 'min-h-8 py-0.5' : 'min-h-11 py-2'}`}
                   >
                     {row}
                   </button>

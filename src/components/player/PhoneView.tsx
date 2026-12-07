@@ -14,7 +14,8 @@ import { Podium } from './Podium'
 import { TurnCard } from './TurnCard'
 import { LangSwitch } from '@/i18n/LangSwitch'
 import { texts } from '@/i18n/lang'
-import { useTexts } from '@/i18n/LangProvider'
+import { useLang, useTexts } from '@/i18n/LangProvider'
+import { roundLabel } from '@/components/board/RoundBadge'
 import { ScoreCard } from './ScoreCard'
 
 export interface PhoneMe {
@@ -41,9 +42,6 @@ const T = texts({
     notFound: 'Không tìm thấy bàn',
     home: 'Về trang chủ',
     loading: 'Đang tải…',
-    setup: 'Chuẩn bị',
-    over: 'Kết thúc',
-    round: (n: number, total: number) => `Vòng ${n}/${total}`,
     cardsOf: (name: string) => `Thẻ của ${name}`,
     joinTitle: 'Tham gia chơi',
     bigBoard: 'Mở bảng lớn',
@@ -54,9 +52,6 @@ const T = texts({
     notFound: 'Table not found',
     home: 'Back to home',
     loading: 'Loading…',
-    setup: 'Setup',
-    over: 'Game over',
-    round: (n: number, total: number) => `Round ${n}/${total}`,
     cardsOf: (name: string) => `${name}'s cards`,
     joinTitle: 'Join the game',
     bigBoard: 'Open big board',
@@ -79,6 +74,7 @@ const CARD_TITLE = 'font-display mb-2 text-2xl leading-tight font-extrabold'
 /** Portrait player view: prices, own counts + score, leaderboard. Presentational. */
 export function PhoneView({ code, room, prevRoom, players, status, me, join }: Props) {
   const t = useTexts(T)
+  const { lang } = useLang()
   if (status === 'not_found') {
     return (
       <Message title={t.notFound}>
@@ -119,11 +115,7 @@ export function PhoneView({ code, room, prevRoom, players, status, me, join }: P
           className="paper-card font-display shrink-0 px-2.5 pt-1.5 pb-0.5 text-lg leading-tight min-[400px]:px-3 min-[400px]:text-xl font-extrabold text-ink"
           aria-live="polite"
         >
-          {room.status === 'setup'
-            ? t.setup
-            : room.status === 'finished'
-              ? t.over
-              : t.round(Math.min(room.round + 1, room.total_rounds), room.total_rounds)}
+          {roundLabel(room.status, room.round, room.total_rounds, lang)}
         </span>
       </header>
 

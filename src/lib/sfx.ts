@@ -2,7 +2,12 @@
 
 /**
  * Game sound effects, synthesized with Web Audio (no audio files to load).
- * All of them respect the device's sound switch in "Cài đặt" (see crash-alert.ts).
+ * All of them respect the device's sound switch below (isSoundOn / setSoundOn, shown in
+ * "Cài đặt").
+ *
+ * Board sounds play from realtime updates, not taps, and browsers (iOS Safari above all) only
+ * let audio start inside a user gesture: installAudioUnlock() wakes the shared context on the
+ * first tap or key press anywhere, and again whenever it is suspended or interrupted.
  */
 
 const SOUND_KEY = 'vs:sound'
@@ -36,12 +41,51 @@ function audio(): { ac: AudioContext; out: GainNode } | null {
       master.gain.value = 0.55
       master.connect(ctx.destination)
     }
-    // Browsers start audio suspended until a tap; resume on every call (cheap when running).
-    if (ctx.state === 'suspended') void ctx.resume()
+    // Browsers start audio suspended until a tap, and iOS reports 'interrupted' after a screen
+    // lock or call: resume on every call unless running (cheap when it already is).
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {})
     return { ac: ctx, out: master! }
   } catch {
     return null
   }
+}
+
+/** Gestures that count as user activation for audio (iOS: touchend, not touchstart). */
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'] as const
+let unlockInstalled = false
+
+/** Inside a gesture: resume the context and start a silent sound (iOS needs one played). */
+function unlock() {
+  if (ctx?.state === 'running') return
+  const a = audio()
+  if (!a) return
+  try {
+    const src = a.ac.createBufferSource()
+    src.buffer = a.ac.createBuffer(1, 1, a.ac.sampleRate)
+    src.connect(a.ac.destination)
+    src.start(0)
+  } catch {
+    // audio unavailable: the game works silently
+  }
+}
+
+/**
+ * Wake the audio context on the first tap or key press anywhere on the page, and again after
+ * it gets suspended or interrupted (the listeners stay, returning at once while running).
+ * Safe to call many times: installs once per page.
+ */
+export function installAudioUnlock(): void {
+  if (unlockInstalled || typeof window === 'undefined') return
+  unlockInstalled = true
+  for (const type of UNLOCK_EVENTS) {
+    window.addEventListener(type, unlock, { capture: true, passive: true })
+  }
+  // Back from the background: try without a gesture first (works where the browser allows).
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') {
+      void ctx.resume().catch(() => {})
+    }
+  })
 }
 
 type Wave = OscillatorType

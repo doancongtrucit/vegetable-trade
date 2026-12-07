@@ -5,7 +5,7 @@ import { VegIcon } from '@/components/VegIcon'
 import { Dialog } from '@/components/ui/Dialog'
 import { Stepper } from '@/components/ui/Stepper'
 import { BTN_PAPER, BTN_PRIMARY } from '@/components/ui/styles'
-import { MAX_INCREMENT, MAX_PRICE, MIN_PRICE, priceLevels } from '@/game/engine'
+import { MAX_INCREMENT, MAX_PRICE, priceLevels } from '@/game/engine'
 import { VEG_IDS, type VegRecord } from '@/game/vegetables'
 import { padReducer, previewRound } from '@/lib/increment-pad'
 import type { HostAction } from '@/server/room-service'
@@ -106,10 +106,7 @@ function RoundPrices({ room, increments, tornado, onStage, onClose }: Props) {
               )}
               <Stepper
                 value={p.to}
-                min={MIN_PRICE}
-                max={MAX_PRICE}
                 label={t.priceOf(vegName(id))}
-                onChange={() => {}}
                 canStep={(d) =>
                   d === 1 ? n < MAX_INCREMENT && !(tornado && p.to === MAX_PRICE) : n > 0
                 }
@@ -166,10 +163,7 @@ function FinalPrices({ room, pending, run, onClose }: Props) {
             )}
             <Stepper
               value={draft[id]}
-              min={MIN_PRICE}
-              max={MAX_PRICE}
               label={t.priceOf(vegName(id))}
-              onChange={(v) => setDraft((d) => ({ ...d, [id]: v }))}
               canStep={(d) => stepLevel(draft[id], d) !== undefined}
               onStep={(d) => setDraft((cur) => ({ ...cur, [id]: stepLevel(cur[id], d) ?? cur[id] }))}
             />

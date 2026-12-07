@@ -1,4 +1,4 @@
-import { BTN_WOOD } from '@/components/ui/styles'
+import { BTN_AMBER, BTN_WOOD } from '@/components/ui/styles'
 import type { RoomRow } from '@/server/store'
 import { texts } from '@/i18n/lang'
 import { useTexts } from '@/i18n/LangProvider'
@@ -81,11 +81,7 @@ export function HostToolbar({
           aria-pressed={tornado}
           disabled={pending}
           onClick={() => onTornado(!tornado)}
-          className={
-            tornado
-              ? 'ml-auto rounded-xl border-2 border-amber-200 bg-amber-400 px-3.5 py-1.5 text-lg font-extrabold text-ink shadow-md active:scale-95 disabled:opacity-50'
-              : `${BTN_WOOD} ml-auto`
-          }
+          className={`${tornado ? BTN_AMBER : BTN_WOOD} ml-auto`}
         >
           {t.tornado}
           {tornado ? t.on : ''}

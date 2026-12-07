@@ -25,7 +25,7 @@ interface Props {
 }
 
 const BTN =
-  'flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-paper-edge bg-white text-3xl font-extrabold text-ink shadow-[0_3px_0_rgb(122_95_67/0.45)] active:translate-y-0.5 active:shadow-none disabled:opacity-35 disabled:active:translate-y-0'
+  'flex size-12 shrink-0 min-[400px]:size-14 items-center justify-center rounded-full border-2 border-paper-edge bg-white text-3xl font-extrabold text-ink shadow-[0_3px_0_rgb(122_95_67/0.45)] active:translate-y-0.5 active:shadow-none disabled:opacity-35 disabled:active:translate-y-0'
 
 /**
  * Card counts per vegetable with big −/+ steppers (0..45). Purely presentational:
@@ -44,7 +44,7 @@ export function CountsEditor({ counts, onChange, disabled = false }: Props) {
         const name = vegName(id)
         const value = counts[id]
         return (
-          <li key={id} className="flex items-center gap-3 rounded-2xl bg-paper-edge/35 px-2 py-1.5">
+          <li key={id} className="flex items-center gap-2 rounded-2xl bg-paper-edge/35 px-2 py-1.5">
             <VegIcon id={id} size={44} />
             <span className="min-w-0 flex-1 truncate text-lg font-bold">{name}</span>
             <div className="flex items-center gap-1" role="group" aria-label={t.count(name)}>
@@ -58,7 +58,7 @@ export function CountsEditor({ counts, onChange, disabled = false }: Props) {
                 −
               </button>
               <output
-                className="font-display w-12 text-center text-4xl leading-none font-extrabold tabular-nums"
+                className="font-display w-10 text-center text-4xl leading-none font-extrabold tabular-nums"
                 aria-live="polite"
               >
                 {value}

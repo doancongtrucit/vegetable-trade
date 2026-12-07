@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isCrashSoundOn, playCrashSound, setCrashSoundOn } from '@/lib/crash-alert'
+import { isSoundOn, setSoundOn, sfx } from '@/lib/sfx'
 import { Dialog } from '@/components/ui/Dialog'
 import type { CrashTo } from '@/game/engine'
 import type { HostAction } from '@/server/room-service'
@@ -55,7 +55,7 @@ const CHOICES: CrashTo[] = [0, 1]
 export function SettingsDialog({ crashTo, pin, pending, run, onClose }: Props) {
   const t = useTexts(T)
   const [showPin, setShowPin] = useState(false)
-  const [sound, setSound] = useState(isCrashSoundOn)
+  const [sound, setSound] = useState(isSoundOn)
   return (
     <Dialog title={t.title} onClose={onClose}>
       <h3 className="mb-2 text-xl font-bold">{t.language}</h3>
@@ -94,9 +94,9 @@ export function SettingsDialog({ crashTo, pin, pending, run, onClose }: Props) {
             type="button"
             aria-pressed={sound === v}
             onClick={() => {
-              setCrashSoundOn(v)
+              setSoundOn(v)
               setSound(v)
-              if (v) playCrashSound() // preview, and unlocks audio on this tablet
+              if (v) sfx.crash(true) // preview, and unlocks audio on this tablet
             }}
             className={`min-h-14 flex-1 rounded-xl border-4 text-2xl font-extrabold ${
               sound === v ? 'border-green-700 bg-green-700 text-white' : 'border-paper-edge bg-white text-ink'

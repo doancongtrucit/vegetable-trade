@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, type PanInfo } from 'motion/react'
+import { memo } from 'react'
 import { VegIcon } from '@/components/VegIcon'
 import { VEGETABLES, type VegId } from '@/game/vegetables'
 import { texts } from '@/i18n/lang'
@@ -23,38 +24,53 @@ export type DragPoint = { x: number; y: number }
 
 interface Props {
   id: VegId
-  /** This token crashed in the latest round: shake, then drop. */
+  /**
+   * This token's crash is landing now: shake, then drop (delayed slide). Only for the room
+   * update that recorded the crash; later moves (the host staging the next round) just slide.
+   */
   crashed: boolean
   /** Changes per room update so a new crash replays the shake. */
   crashKey: number
   reduced: boolean
   /** Icon diameter: px or a CSS length (scales with the price row). */
   size: number | string
-  /** Crowded row: only the move chip beside the icon (the icon keeps its accessible name). */
-  compact?: boolean
+  /**
+   * Tokens sharing this price row. Names show only while the row (a size container) is wide
+   * enough for all of them; otherwise just the move chip (the icon keeps its accessible name).
+   */
+  crowd?: number
   /** Host's round entry put it here, not confirmed yet: dashed outline. */
   staged?: boolean
   /** Today's move against the reference price (null before the game). */
   move?: PriceMove | null
   /** Host only: the token can be dragged to another price row. */
   draggable?: boolean
-  onDragMove?: (point: DragPoint) => void
-  onDrop?: (point: DragPoint) => void
+  /** Stable handlers shared by every token (the id says which one moved). */
+  onDragMove?: (id: VegId, point: DragPoint) => void
+  onDrop?: (id: VegId, point: DragPoint) => void
 }
+
+// Row width (container query) from which N labelled tokens fit on one line: ~210px each plus
+// the numeral column. Literal class names so Tailwind generates them.
+const NAME_FROM = ['', '', '@min-[520px]:flex', '@min-[730px]:flex', '@min-[940px]:flex', '@min-[1150px]:flex']
+const CHIP_UNTIL = ['', '', '@min-[520px]:hidden', '@min-[730px]:hidden', '@min-[940px]:hidden', '@min-[1150px]:hidden']
 
 const clientPoint = (info: PanInfo): DragPoint => ({
   x: info.point.x - window.scrollX,
   y: info.point.y - window.scrollY,
 })
 
-/** A vegetable token on the price track; moves between rows via shared layoutId. */
-export function VegToken({
+/**
+ * A vegetable token on the price track; moves between rows via shared layoutId. Memoized: with
+ * stable props it skips re-renders (and motion's layout measuring) for unrelated updates.
+ */
+export const VegToken = memo(function VegToken({
   id,
   crashed,
   crashKey,
   reduced,
   size,
-  compact = false,
+  crowd = 1,
   staged = false,
   move = null,
   draggable = false,
@@ -76,8 +92,8 @@ export function VegToken({
       dragMomentum={false}
       dragElastic={0.2}
       whileDrag={LIFT}
-      onDrag={draggable ? (_, info) => onDragMove?.(clientPoint(info)) : undefined}
-      onDragEnd={draggable ? (_, info) => onDrop?.(clientPoint(info)) : undefined}
+      onDrag={draggable ? (_, info) => onDragMove?.(id, clientPoint(info)) : undefined}
+      onDragEnd={draggable ? (_, info) => onDrop?.(id, clientPoint(info)) : undefined}
       aria-roledescription={draggable ? t.drag : undefined}
     >
       <motion.div
@@ -90,34 +106,33 @@ export function VegToken({
       >
         <VegIcon id={id} size={size} />
       </motion.div>
-      {compact ? (
-        move && (
+      {crowd > 1 && move && (
+        <span
+          className={`-ml-2 rounded-full border-2 border-paper px-1.5 text-sm font-extrabold text-white tabular-nums shadow-sm ${CHIP_UNTIL[Math.min(crowd, 5)]}`}
+          style={{ background: TONE_COLOR[moveTone(move)] }}
+          aria-hidden
+        >
+          {formatMove(move)}
+        </span>
+      )}
+      {/* Dark ink on cream for contrast; the vegetable colour is only an accent border. */}
+      <span
+        className={`-ml-2.5 items-center gap-2 rounded-r-full border-2 border-l-0 bg-paper py-0.5 pr-2 pl-4 text-base leading-tight font-bold whitespace-nowrap text-ink shadow-sm ${
+          crowd > 1 ? `hidden ${NAME_FROM[Math.min(crowd, 5)]}` : 'flex'
+        }`}
+        style={{ borderColor: veg.color }}
+        aria-hidden
+      >
+        {vegName(id)}
+        {move && (
           <span
-            className="-ml-2 rounded-full border-2 border-paper px-1.5 text-sm font-extrabold text-white tabular-nums shadow-sm"
+            className="rounded-full px-1.5 text-sm font-extrabold text-white tabular-nums"
             style={{ background: TONE_COLOR[moveTone(move)] }}
-            aria-hidden
           >
             {formatMove(move)}
           </span>
-        )
-      ) : (
-        // Dark ink on cream for contrast; the vegetable colour is only an accent border.
-        <span
-          className="-ml-2.5 flex items-center gap-2 rounded-r-full border-2 border-l-0 bg-paper py-0.5 pr-2 pl-4 text-base leading-tight font-bold whitespace-nowrap text-ink shadow-sm"
-          style={{ borderColor: veg.color }}
-          aria-hidden
-        >
-          {vegName(id)}
-          {move && (
-            <span
-              className="rounded-full px-1.5 text-sm font-extrabold text-white tabular-nums"
-              style={{ background: TONE_COLOR[moveTone(move)] }}
-            >
-              {formatMove(move)}
-            </span>
-          )}
-        </span>
-      )}
+        )}
+      </span>
     </motion.div>
   )
-}
+})

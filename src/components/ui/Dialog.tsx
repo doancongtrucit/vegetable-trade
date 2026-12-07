@@ -22,9 +22,16 @@ export function Dialog({ title, onClose, children, width = 'max-w-lg' }: Props) 
   const t = useTexts(T)
   const ref = useRef<HTMLDialogElement>(null)
 
+  const pressStartedOnBackdrop = useRef(false)
+
   useEffect(() => {
     const d = ref.current
+    const previouslyFocused = document.activeElement
     if (d && !d.open) d.showModal()
+    return () => {
+      if (d?.open) d.close()
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus()
+    }
   }, [])
 
   return (
@@ -35,9 +42,14 @@ export function Dialog({ title, onClose, children, width = 'max-w-lg' }: Props) 
         e.preventDefault()
         onClose()
       }}
+      onPointerDown={(e) => {
+        pressStartedOnBackdrop.current = e.target === ref.current
+      }}
       onClick={(e) => {
         // Padding lives on the inner div, so only a backdrop tap targets the <dialog> itself.
-        if (e.target === ref.current) onClose()
+        // The press must have started there too: a finger sliding off a button must not close it.
+        if (e.target === ref.current && pressStartedOnBackdrop.current) onClose()
+        pressStartedOnBackdrop.current = false
       }}
       className={`paper-card m-auto max-h-[90dvh] w-[calc(100%-2rem)] ${width} overflow-y-auto p-0 text-ink backdrop:bg-black/55`}
     >

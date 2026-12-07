@@ -93,7 +93,7 @@ export function IncrementPad({
         const p = preview[id]
         const n = inc[id]
         return (
-          <div key={id} className="relative flex min-w-0 flex-[1_1_150px] rounded-2xl pad:flex-[1_1_176px] bg-paper text-ink shadow-md">
+          <div key={id} className="relative flex min-w-0 flex-[1_1_160px] rounded-2xl pad:flex-[1_1_176px] bg-paper text-ink shadow-md">
             {/* No name text (too narrow on a tablet): the card icon says which vegetable. */}
             <div
               className="flex min-w-0 flex-1 items-center gap-0.5 py-1.5 pl-1 pad:gap-1 pad:pl-1.5"
@@ -137,7 +137,7 @@ export function IncrementPad({
               }}
               disabled={pending || n === 0}
               aria-label={t.remove(vegName(id))}
-              className="w-8 shrink-0 border-l-2 border-paper-edge text-3xl font-extrabold active:bg-black/10 pad:w-10 disabled:opacity-30"
+              className="min-h-11 w-10 shrink-0 border-l-2 border-paper-edge text-3xl font-extrabold active:bg-black/10 disabled:opacity-30"
             >
               −
             </button>
@@ -149,7 +149,7 @@ export function IncrementPad({
               }}
               disabled={pending || n >= MAX_INCREMENT}
               aria-label={t.add(vegName(id), n)}
-              className="w-9 shrink-0 rounded-r-2xl pad:w-11 bg-green-700 text-3xl font-extrabold text-white active:bg-green-800 disabled:opacity-40"
+              className="min-h-11 w-10 shrink-0 rounded-r-2xl pad:w-11 bg-green-700 text-3xl font-extrabold text-white active:bg-green-800 disabled:opacity-40"
             >
               +
             </button>
@@ -158,7 +158,7 @@ export function IncrementPad({
       })}
       <button
         type="button"
-        className={`${BTN_PRIMARY} relative min-h-[60px] flex-[1_0_140px] text-lg leading-tight pad:flex-[1_0_168px] pad:text-xl`}
+        className={`${BTN_PRIMARY} relative min-h-[60px] flex-[1_0_110px] text-lg leading-tight pad:flex-[1_0_168px] pad:text-xl`}
         disabled={pending || !hasIncrements(inc)}
         onClick={() => void confirm()}
       >

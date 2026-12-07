@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { VegIcon } from '@/components/VegIcon'
 import { VEG_IDS, type VegRecord } from '@/game/vegetables'
 import { useVegName } from '@/i18n/LangProvider'
@@ -17,8 +18,8 @@ interface Props {
   reference: VegRecord | null
 }
 
-/** Scrolling stock-ticker strip: price and today's move for every vegetable. */
-export function Ticker({ prices, reference }: Props) {
+/** Scrolling stock-ticker strip: price and today's move for every vegetable. Memoized. */
+export const Ticker = memo(function Ticker({ prices, reference }: Props) {
   const vegName = useVegName()
   const items = (copy: string) =>
     VEG_IDS.map((id) => {
@@ -53,4 +54,4 @@ export function Ticker({ prices, reference }: Props) {
       </div>
     </div>
   )
-}
+})
