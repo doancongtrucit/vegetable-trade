@@ -15,8 +15,8 @@ function decodeCode(raw: string): string {
 
 export default function BoardPage({ params }: { params: Promise<{ code: string }> }) {
   const code = decodeCode(use(params).code)
-  const { room, prevRoom, players, status } = useRoom(code)
-  const backend = useHostBackend(code)
+  const { room, prevRoom, players, status, applyLocal } = useRoom(code)
+  const backend = useHostBackend(code, applyLocal)
   return (
     <HostBoard
       room={room}

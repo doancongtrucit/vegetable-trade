@@ -21,8 +21,12 @@ export type HostAction =
   | { type: 'start'; totalRounds: number; turnOrder: string[]; marketMode?: boolean }
   /** `tornado`: a "Lốc xoáy" card was played this round, so nothing crashes. */
   | { type: 'confirmRound'; increments: VegRecord; expectedVersion: number; tornado?: boolean }
-  | { type: 'manual'; prices: VegRecord }
-  | { type: 'undo' }
+  /**
+   * `expectedVersion` (optional for older clients): the room the host was looking at. A
+   * double tap, or a tap while the board lags behind, must not undo/overwrite a newer state.
+   */
+  | { type: 'manual'; prices: VegRecord; expectedVersion?: number }
+  | { type: 'undo'; expectedVersion?: number }
   | { type: 'setCrashTo'; value: CrashTo }
   | { type: 'newGame' }
   | { type: 'addPlayer'; name: string }
@@ -111,6 +115,10 @@ async function writeRoom(
 
 type RoomPatch = Parameters<RoomStore['updateRoom']>[2]
 
+function requireVersion(room: RoomRow, expected: number | undefined) {
+  if (expected !== undefined && expected !== room.version) throw new GameError('CONFLICT')
+}
+
 async function writeRoomWithEvent(
   store: RoomStore,
   room: RoomRow,
@@ -133,12 +141,17 @@ export async function createRoom(
 ): Promise<{ room: RoomRow; hostToken: string; pin: string }> {
   // Housekeeping instead of a cron job: old rooms (and their players' names) do not pile up.
   const cutoff = new Date(Date.now() - ROOM_IDLE_DAYS * 24 * 60 * 60 * 1000).toISOString()
-  await store.deleteRoomsIdleSince(cutoff).catch(() => {}) // never blocks a new game
+  // Runs alongside the code lookup; a failure never blocks a new game.
+  const cleanup = store.deleteRoomsIdleSince(cutoff).catch(() => {})
   const hostToken = newToken()
   const pin = newPin()
-  let code = newRoomCode()
-  for (let i = 0; i < 20 && (await store.getRoomByCode(code)); i++) code = newRoomCode()
-  if (await store.getRoomByCode(code)) throw new GameError('CONFLICT', 'no free room code')
+  let code: string | null = null
+  for (let i = 0; i < 20 && code === null; i++) {
+    const candidate = newRoomCode()
+    if (!(await store.getRoomByCode(candidate))) code = candidate
+  }
+  await cleanup
+  if (code === null) throw new GameError('CONFLICT', 'no free room code')
   const room = await store.createRoom(
     {
       code,
@@ -232,6 +245,7 @@ export async function hostAction(
     }
     case 'manual': {
       requireStatus(room, 'playing', 'finished')
+      requireVersion(room, action.expectedVersion)
       const prices = checkPrices(action.prices, room.market_mode)
       const history = replaceLast(room.history ?? [], prices)
       return writeRoomWithEvent(store, room, { prices, history }, {
@@ -243,6 +257,7 @@ export async function hostAction(
       })
     }
     case 'undo': {
+      requireVersion(room, action.expectedVersion)
       const event = await store.lastActiveEvent(room.id)
       if (!event) throw new GameError('NOTHING_TO_UNDO')
       const patch =
@@ -324,9 +339,13 @@ export async function updateOwnPlayer(
   playerToken: string,
   patch: { name?: string; counts?: VegRecord },
 ): Promise<PlayerRow> {
-  const room = await getRoom(store, code)
+  // Every counts save comes through here (debounced): fetch independent rows in parallel.
+  const [room, stored] = await Promise.all([
+    getRoom(store, code),
+    // a malformed id must still end as NOT_FOUND below, not as a database error
+    store.getPlayerTokenHash(playerId).catch(() => null),
+  ])
   const player = await ownPlayer(store, room, playerId)
-  const stored = await store.getPlayerTokenHash(player.id)
   if (!stored || typeof playerToken !== 'string' || hash(playerToken) !== stored) {
     throw new GameError('FORBIDDEN')
   }

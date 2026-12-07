@@ -231,8 +231,16 @@ describe('rounds', () => {
       increments: rec(3),
       expectedVersion: r.version,
     })
+    // A second tap made while looking at the old board must not undo another round.
+    const stale = r.version
     const undone = await hostAction(store, roomCode, token, { type: 'undo' })
     expect(undone.last_crashes).toBeNull()
+    expect(await code(hostAction(store, roomCode, token, { type: 'undo', expectedVersion: stale + 1 }))).toBe(
+      'CONFLICT',
+    )
+    expect(
+      await code(hostAction(store, roomCode, token, { type: 'manual', prices: rec(), expectedVersion: stale })),
+    ).toBe('CONFLICT')
     expect((await store.getRoomByCode(roomCode))!.last_crashes).toBeNull()
     await hostAction(store, roomCode, token, {
       type: 'confirmRound',

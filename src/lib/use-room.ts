@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { PlayerRow, RoomRow } from '@/server/store'
 import { applyRoom, deletePlayer, upsertPlayer } from './room-state'
 import { getSupabaseBrowser } from './supabase-browser'
@@ -17,9 +17,16 @@ interface State {
 const INITIAL: State = { room: null, prevRoom: null, players: [], status: 'loading' }
 const RETRY_MS = 3000
 
-/** Realtime view of a room and its players, looked up by join code. */
-export function useRoom(code: string): State {
+/**
+ * Realtime view of a room and its players, looked up by join code. `applyLocal` takes a room
+ * row this device just got back from the API, so the board does not wait for (or, while
+ * realtime is down, miss) the echo; older or equal versions are ignored as usual.
+ */
+export function useRoom(code: string): State & { applyLocal: (room: RoomRow) => void } {
   const [state, setState] = useState<State>(INITIAL)
+  const applyLocal = useCallback((room: RoomRow) => {
+    setState((s) => (s.room && s.room.id === room.id ? applyRoom(s, room) : s))
+  }, [])
 
   useEffect(() => {
     const sb = getSupabaseBrowser()
@@ -123,5 +130,5 @@ export function useRoom(code: string): State {
     }
   }, [code])
 
-  return state
+  return { ...state, applyLocal }
 }

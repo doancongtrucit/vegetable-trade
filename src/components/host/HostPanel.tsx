@@ -102,7 +102,7 @@ export function HostPanel({
         status={room.status}
         playerCount={players.length}
         pending={pending}
-        onUndo={() => void run({ type: 'undo' })}
+        onUndo={() => void run({ type: 'undo', expectedVersion: room.version })}
         onOpen={setDialog}
         tornado={tornado}
         onTornado={onTornado}
@@ -149,7 +149,7 @@ export function HostPanel({
             for (const id of VEG_IDS) dispatchIncrements({ type: 'set', id, value: next[id] })
           }}
           pending={pending}
-          run={run}
+          run={(a) => run(a.type === 'manual' ? { ...a, expectedVersion: room.version } : a)}
           onClose={close}
         />
       )}
