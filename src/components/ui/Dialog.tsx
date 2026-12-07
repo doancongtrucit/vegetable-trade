@@ -28,22 +28,25 @@ export function Dialog({ title, onClose, children, width = 'max-w-lg' }: Props) 
         onClose()
       }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose() // backdrop tap
+        // Padding lives on the inner div, so only a backdrop tap targets the <dialog> itself.
+        if (e.target === ref.current) onClose()
       }}
-      className={`paper-card m-auto max-h-[90dvh] w-[calc(100%-2rem)] ${width} overflow-y-auto p-6 text-ink backdrop:bg-black/55`}
+      className={`paper-card m-auto max-h-[90dvh] w-[calc(100%-2rem)] ${width} overflow-y-auto p-0 text-ink backdrop:bg-black/55`}
     >
-      <div className="mb-4 flex items-start gap-3">
-        <h2 className="font-display flex-1 text-3xl leading-tight font-extrabold">{title}</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Đóng"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl font-bold hover:bg-black/10"
-        >
-          ✕
-        </button>
+      <div className="p-6">
+        <div className="mb-4 flex items-start gap-3">
+          <h2 className="font-display flex-1 text-3xl leading-tight font-extrabold">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl font-bold hover:bg-black/10"
+          >
+            ✕
+          </button>
+        </div>
+        {children}
       </div>
-      {children}
     </dialog>
   )
 }

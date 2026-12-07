@@ -5,7 +5,7 @@ import { VegIcon } from '@/components/VegIcon'
 import { BTN_PRIMARY } from '@/components/ui/styles'
 import { MAX_INCREMENT, type CrashTo } from '@/game/engine'
 import { VEG_IDS, VEGETABLES, zeroRecord, type VegRecord } from '@/game/vegetables'
-import { padReducer, previewRound } from '@/lib/increment-pad'
+import { hasIncrements, padReducer, previewRound } from '@/lib/increment-pad'
 
 interface Props {
   prices: VegRecord
@@ -25,7 +25,7 @@ export function IncrementPad({ prices, crashTo, version, pending, onConfirm }: P
   const preview = previewRound(prices, inc, crashTo)
 
   async function confirm() {
-    if (sending.current) return
+    if (sending.current || !hasIncrements(inc)) return
     sending.current = true
     try {
       const err = await onConfirm(inc, version)
@@ -92,7 +92,7 @@ export function IncrementPad({ prices, crashTo, version, pending, onConfirm }: P
       <button
         type="button"
         className={`${BTN_PRIMARY} w-[168px] shrink-0 text-xl leading-tight`}
-        disabled={pending}
+        disabled={pending || !hasIncrements(inc)}
         onClick={() => void confirm()}
       >
         {pending ? 'Đang gửi…' : 'Xác nhận vòng'}

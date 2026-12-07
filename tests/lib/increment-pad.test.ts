@@ -42,6 +42,11 @@ describe('hasIncrements', () => {
     expect(hasIncrements(zeroRecord())).toBe(false)
     expect(hasIncrements({ ...zeroRecord(), carrot: 1 })).toBe(true)
   })
+
+  it('is false again after tapping + then − (confirm stays disabled)', () => {
+    const s1 = padReducer(zeroRecord(), { type: 'add', id: 'carrot' })
+    expect(hasIncrements(padReducer(s1, { type: 'remove', id: 'carrot' }))).toBe(false)
+  })
 })
 
 describe('previewRound', () => {
