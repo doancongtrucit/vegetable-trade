@@ -1,0 +1,250 @@
+import {
+  TOTAL_ROUNDS,
+  applyIncrements,
+  isValidIncrements,
+  isValidPrices,
+  randomInitialPrices,
+  type CrashTo,
+} from '@/game/engine'
+import { VEG_IDS, zeroRecord, type VegRecord } from '@/game/vegetables'
+import { GameError } from './errors'
+import type { PlayerRow, RoomRow, RoomStatus, RoomStore } from './store'
+import { hash, newPin, newRoomCode, newToken } from './tokens'
+
+export type HostAction =
+  | { type: 'reroll' }
+  | { type: 'setPrices'; prices: VegRecord }
+  | { type: 'start' }
+  | { type: 'confirmRound'; increments: VegRecord; expectedVersion: number }
+  | { type: 'manual'; prices: VegRecord }
+  | { type: 'undo' }
+  | { type: 'setCrashTo'; value: CrashTo }
+  | { type: 'newGame' }
+  | { type: 'addPlayer'; name: string }
+  | { type: 'updatePlayer'; playerId: string; name?: string; counts?: VegRecord }
+  | { type: 'deletePlayer'; playerId: string }
+
+const MAX_COUNT = 45
+const MAX_NAME = 20
+
+function pick(rec: VegRecord): VegRecord {
+  const out = zeroRecord()
+  for (const id of VEG_IDS) out[id] = rec[id]
+  return out
+}
+
+function checkPrices(x: unknown): VegRecord {
+  if (!isValidPrices(x)) throw new GameError('BAD_REQUEST', 'invalid prices')
+  return pick(x)
+}
+
+function checkIncrements(x: unknown): VegRecord {
+  if (!isValidIncrements(x)) throw new GameError('BAD_REQUEST', 'invalid increments')
+  return pick(x)
+}
+
+function checkCounts(x: unknown): VegRecord {
+  const rec = x as Record<string, unknown> | null
+  const ok =
+    typeof rec === 'object' &&
+    rec !== null &&
+    VEG_IDS.every((id) => {
+      const v = rec[id]
+      return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= MAX_COUNT
+    })
+  if (!ok) throw new GameError('BAD_REQUEST', 'invalid counts')
+  return pick(x as VegRecord)
+}
+
+function checkName(x: unknown): string {
+  const name = typeof x === 'string' ? x.trim() : ''
+  if (name.length < 1 || name.length > MAX_NAME) throw new GameError('BAD_REQUEST', 'invalid name')
+  return name
+}
+
+async function getRoom(store: RoomStore, code: string): Promise<RoomRow> {
+  const room = await store.getRoomByCode(code)
+  if (!room) throw new GameError('NOT_FOUND', 'room not found')
+  return room
+}
+
+function requireStatus(room: RoomRow, ...allowed: RoomStatus[]): void {
+  if (!allowed.includes(room.status)) throw new GameError('WRONG_STATUS')
+}
+
+async function writeRoom(
+  store: RoomStore,
+  room: RoomRow,
+  patch: Parameters<RoomStore['updateRoom']>[2],
+  expectedVersion: number = room.version,
+): Promise<RoomRow> {
+  if (!(await store.updateRoom(room.id, expectedVersion, patch))) throw new GameError('CONFLICT')
+  return { ...room, ...patch, version: expectedVersion + 1 }
+}
+
+export async function createRoom(
+  store: RoomStore,
+): Promise<{ room: RoomRow; hostToken: string; pin: string }> {
+  const hostToken = newToken()
+  const pin = newPin()
+  let code = newRoomCode()
+  for (let i = 0; i < 20 && (await store.getRoomByCode(code)); i++) code = newRoomCode()
+  const room = await store.createRoom(
+    { code, status: 'setup', round: 0, prices: randomInitialPrices(), crash_to: 0 },
+    { host_token_hash: hash(hostToken), pin_hash: hash(pin) },
+  )
+  return { room, hostToken, pin }
+}
+
+export async function claimHost(
+  store: RoomStore,
+  code: string,
+  pin: string,
+): Promise<{ hostToken: string }> {
+  const room = await getRoom(store, code)
+  const secrets = await store.getSecrets(room.id)
+  if (typeof pin !== 'string' || hash(pin) !== secrets.pin_hash) throw new GameError('FORBIDDEN')
+  const hostToken = newToken()
+  await store.setHostTokenHash(room.id, hash(hostToken))
+  return { hostToken }
+}
+
+async function ownPlayer(store: RoomStore, room: RoomRow, playerId: string): Promise<PlayerRow> {
+  const player = (await store.listPlayers(room.id)).find((p) => p.id === playerId)
+  if (!player) throw new GameError('NOT_FOUND', 'player not found')
+  return player
+}
+
+export async function hostAction(
+  store: RoomStore,
+  code: string,
+  hostToken: string,
+  action: HostAction,
+): Promise<RoomRow> {
+  const room = await getRoom(store, code)
+  const secrets = await store.getSecrets(room.id)
+  if (typeof hostToken !== 'string' || hash(hostToken) !== secrets.host_token_hash) {
+    throw new GameError('FORBIDDEN')
+  }
+
+  switch (action.type) {
+    case 'reroll':
+      requireStatus(room, 'setup')
+      return writeRoom(store, room, { prices: randomInitialPrices() })
+    case 'setPrices': {
+      requireStatus(room, 'setup')
+      return writeRoom(store, room, { prices: checkPrices(action.prices) })
+    }
+    case 'start':
+      requireStatus(room, 'setup')
+      return writeRoom(store, room, { status: 'playing' })
+    case 'confirmRound': {
+      requireStatus(room, 'playing')
+      const increments = checkIncrements(action.increments)
+      if (action.expectedVersion !== room.version) throw new GameError('CONFLICT')
+      const { prices, crashes } = applyIncrements(room.prices, increments, room.crash_to)
+      const round = room.round + 1
+      const updated = await writeRoom(
+        store,
+        room,
+        { prices, round, status: round >= TOTAL_ROUNDS ? 'finished' : 'playing' },
+        action.expectedVersion,
+      )
+      await store.appendEvent({
+        room_id: room.id,
+        kind: 'round',
+        before: room.prices,
+        after: prices,
+        increments,
+        crashes,
+      })
+      return updated
+    }
+    case 'manual': {
+      requireStatus(room, 'playing', 'finished')
+      const prices = checkPrices(action.prices)
+      const updated = await writeRoom(store, room, { prices })
+      await store.appendEvent({
+        room_id: room.id,
+        kind: 'manual',
+        before: room.prices,
+        after: prices,
+        increments: null,
+        crashes: null,
+      })
+      return updated
+    }
+    case 'undo': {
+      const event = await store.lastActiveEvent(room.id)
+      if (!event) throw new GameError('NOTHING_TO_UNDO')
+      const patch =
+        event.kind === 'round'
+          ? { prices: event.before, round: room.round - 1, status: 'playing' as const }
+          : { prices: event.before }
+      const updated = await writeRoom(store, room, patch)
+      await store.markUndone(event.id)
+      return updated
+    }
+    case 'setCrashTo':
+      if (action.value !== 0 && action.value !== 1) throw new GameError('BAD_REQUEST')
+      return writeRoom(store, room, { crash_to: action.value })
+    case 'newGame': {
+      const updated = await writeRoom(store, room, {
+        status: 'setup',
+        round: 0,
+        prices: randomInitialPrices(),
+      })
+      await store.clearEvents(room.id)
+      await store.resetAllCounts(room.id)
+      return updated
+    }
+    case 'addPlayer':
+      await store.insertPlayer(room.id, checkName(action.name), null)
+      return room
+    case 'updatePlayer': {
+      await ownPlayer(store, room, action.playerId)
+      const patch: { name?: string; counts?: VegRecord } = {}
+      if (action.name !== undefined) patch.name = checkName(action.name)
+      if (action.counts !== undefined) patch.counts = checkCounts(action.counts)
+      await store.updatePlayer(action.playerId, patch)
+      return room
+    }
+    case 'deletePlayer':
+      await ownPlayer(store, room, action.playerId)
+      await store.deletePlayer(action.playerId)
+      return room
+    default:
+      throw new GameError('BAD_REQUEST', 'unknown action')
+  }
+}
+
+export async function joinAsPlayer(
+  store: RoomStore,
+  code: string,
+  name: string,
+): Promise<{ player: PlayerRow; playerToken: string }> {
+  const room = await getRoom(store, code)
+  const clean = checkName(name)
+  const playerToken = newToken()
+  const player = await store.insertPlayer(room.id, clean, hash(playerToken))
+  return { player, playerToken }
+}
+
+export async function updateOwnPlayer(
+  store: RoomStore,
+  code: string,
+  playerId: string,
+  playerToken: string,
+  patch: { name?: string; counts?: VegRecord },
+): Promise<PlayerRow> {
+  const room = await getRoom(store, code)
+  const player = await ownPlayer(store, room, playerId)
+  const stored = await store.getPlayerTokenHash(player.id)
+  if (!stored || typeof playerToken !== 'string' || hash(playerToken) !== stored) {
+    throw new GameError('FORBIDDEN')
+  }
+  const clean: { name?: string; counts?: VegRecord } = {}
+  if (patch.name !== undefined) clean.name = checkName(patch.name)
+  if (patch.counts !== undefined) clean.counts = checkCounts(patch.counts)
+  return store.updatePlayer(player.id, clean)
+}
