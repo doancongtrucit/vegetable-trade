@@ -5,7 +5,7 @@ import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
 import { TONE_COLOR_DARK } from '@/lib/market'
 
 const W = 280
-const H = 150
+const H = 115
 const PAD = { left: 22, right: 10, top: 10, bottom: 20 }
 const Y_STEP = (H - PAD.top - PAD.bottom) / MAX_PRICE
 /** Equal prices would hide each other: nudge each line a little. */
