@@ -24,7 +24,7 @@ interface Props {
 const RESET_ON = new Set([null, 'CONFLICT', 'WRONG_STATUS'])
 
 /**
- * Tap each sold vegetable once per card (or drag it on the track); preview the new prices;
+ * Tap + once per sold card (or drag the vegetable on the track); preview the new prices;
  * confirm the round.
  */
 export function IncrementPad({
@@ -59,35 +59,36 @@ export function IncrementPad({
         const n = inc[id]
         return (
           <div key={id} className="relative flex min-w-0 flex-1 rounded-2xl bg-paper text-ink shadow-md">
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'add', id })}
-              disabled={pending || n >= MAX_INCREMENT}
-              aria-label={`${veg.name} +1 (đã bấm ${n})`}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-l-2xl py-1.5 pl-2 text-left active:bg-black/5 disabled:opacity-60"
+            {/* No name text (too narrow on a tablet): the card icon says which vegetable. */}
+            <div
+              className="flex min-w-0 flex-1 items-center gap-1 py-1.5 pl-1.5"
+              role="group"
+              aria-label={`${veg.name}: ${p.from}${n > 0 ? ` lên ${p.to}` : ''}${p.crashes > 0 ? ', sẽ sập' : ''}`}
             >
-              <VegIcon id={id} size={48} />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-base leading-tight font-bold">{veg.name}</span>
-                <span className="font-display text-2xl leading-tight font-extrabold whitespace-nowrap">
-                  {p.from}
-                  {n > 0 && (
-                    <>
-                      <span className="text-ink-soft"> → </span>
-                      <span className={p.crashes > 0 ? 'text-crash' : 'text-green-800'}>{p.to}</span>
-                    </>
-                  )}
-                </span>
+              <span className="relative shrink-0">
+                <VegIcon id={id} size={44} />
                 {p.crashes > 0 && (
-                  <span className="w-fit rounded-md bg-crash px-1.5 text-sm leading-5 font-extrabold text-white">
-                    sẽ sập!{p.crashes > 1 ? ` ×${p.crashes}` : ''}
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-md border border-white bg-crash px-1 text-[11px] leading-4 font-extrabold whitespace-nowrap text-white">
+                    SẬP{p.crashes > 1 ? `×${p.crashes}` : ''}
                   </span>
                 )}
               </span>
-            </button>
+              <span
+                className="font-display min-w-0 text-2xl leading-none font-extrabold whitespace-nowrap"
+                aria-hidden
+              >
+                {p.from}
+                {n > 0 && (
+                  <>
+                    <span className="text-lg text-ink-soft">→</span>
+                    <span className={p.crashes > 0 ? 'text-crash' : 'text-green-800'}>{p.to}</span>
+                  </>
+                )}
+              </span>
+            </div>
             {n > 0 && (
               <span
-                className="font-display absolute -top-2 left-9 flex h-8 min-w-8 items-center justify-center rounded-full border-2 border-white bg-ink px-1.5 text-lg leading-none font-extrabold text-paper shadow"
+                className="font-display absolute -top-2 -left-1 flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-ink px-1 text-base leading-none font-extrabold text-paper shadow"
                 aria-hidden
               >
                 +{n}
@@ -98,9 +99,18 @@ export function IncrementPad({
               onClick={() => dispatch({ type: 'remove', id })}
               disabled={pending || n === 0}
               aria-label={`Bớt ${veg.name}`}
-              className="w-11 shrink-0 rounded-r-2xl border-l-2 border-paper-edge text-3xl font-extrabold active:bg-black/10 disabled:opacity-30"
+              className="w-10 shrink-0 border-l-2 border-paper-edge text-3xl font-extrabold active:bg-black/10 disabled:opacity-30"
             >
               −
+            </button>
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'add', id })}
+              disabled={pending || n >= MAX_INCREMENT}
+              aria-label={`Thêm ${veg.name} (đã bấm ${n})`}
+              className="w-11 shrink-0 rounded-r-2xl bg-green-700 text-3xl font-extrabold text-white active:bg-green-800 disabled:opacity-40"
+            >
+              +
             </button>
           </div>
         )
