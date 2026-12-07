@@ -39,7 +39,7 @@ export function BoardView({ room, prevRoom, players, status, code, children }: B
   if (status === 'not_found') return <FullScreenMessage title="Không tìm thấy bàn" />
   if (!room) return <FullScreenMessage title="Đang tải…" status={status} />
 
-  // A crash is a drop that came with a round advance; undo / manual edits just slide.
+  // Crashes the server recorded for a round that just advanced; undo / manual edits just slide.
   const crashed = crashedVegs(prevRoom, room)
 
   return (
