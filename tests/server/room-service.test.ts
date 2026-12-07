@@ -308,3 +308,41 @@ describe('players', () => {
     ).toBe('NOT_FOUND')
   })
 })
+
+describe('atomic room + event writes', () => {
+  it('confirmRound writes the event together with the room version bump', async () => {
+    const r = await started()
+    const room = await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(1),
+      expectedVersion: r.version,
+    })
+    expect(room.version).toBe(r.version + 1)
+    expect((await store.getRoomByCode(roomCode))!.version).toBe(room.version)
+    expect((await store.lastActiveEvent(room.id))!.after).toEqual(room.prices)
+  })
+
+  it('version-mismatched store writes change nothing', async () => {
+    const r = await started()
+    const room = await hostAction(store, roomCode, token, {
+      type: 'confirmRound',
+      increments: rec(1),
+      expectedVersion: r.version,
+    })
+    const ev = (await store.lastActiveEvent(room.id))!
+    const ok = await store.updateRoomAndMarkUndone(room.id, room.version - 1, { round: 0 }, ev.id)
+    expect(ok).toBe(false)
+    expect((await store.lastActiveEvent(room.id))!.id).toBe(ev.id)
+    const none = await store.updateRoomWithEvent(
+      room.id,
+      room.version - 1,
+      { round: 9 },
+      { kind: 'manual', before: room.prices, after: room.prices, increments: null, crashes: null },
+    )
+    expect(none).toBeNull()
+    expect((await store.lastActiveEvent(room.id))!.id).toBe(ev.id)
+    expect((await store.getRoomByCode(roomCode))!.round).toBe(1)
+    const u = await hostAction(store, roomCode, token, { type: 'undo' })
+    expect(u.round).toBe(0)
+  })
+})

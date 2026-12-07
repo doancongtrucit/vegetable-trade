@@ -55,9 +55,21 @@ export interface RoomStore {
     expectedVersion: number,
     patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>,
   ): Promise<boolean>
-  appendEvent(e: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone'>): Promise<EventRow>
+  /** Atomic: version-checked room write + event append. Returns null on version mismatch (nothing written). */
+  updateRoomWithEvent(
+    roomId: string,
+    expectedVersion: number,
+    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>,
+    event: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone' | 'room_id'>,
+  ): Promise<EventRow | null>
+  /** Atomic: version-checked room write + mark event undone. False on version mismatch (nothing written). */
+  updateRoomAndMarkUndone(
+    roomId: string,
+    expectedVersion: number,
+    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>,
+    eventId: string,
+  ): Promise<boolean>
   lastActiveEvent(roomId: string): Promise<EventRow | null>
-  markUndone(eventId: string): Promise<void>
   clearEvents(roomId: string): Promise<void>
   listPlayers(roomId: string): Promise<PlayerRow[]>
   insertPlayer(roomId: string, name: string, tokenHash: string | null): Promise<PlayerRow>

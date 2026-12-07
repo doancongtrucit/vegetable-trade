@@ -50,11 +50,17 @@ export class MemoryStore implements RoomStore {
     return true
   }
 
-  async appendEvent(
-    e: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone'>,
-  ): Promise<EventRow> {
+  // Methods are synchronous inside, so each is naturally atomic.
+  async updateRoomWithEvent(
+    roomId: string,
+    expectedVersion: number,
+    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>,
+    event: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone' | 'room_id'>,
+  ): Promise<EventRow | null> {
+    if (!(await this.updateRoom(roomId, expectedVersion, patch))) return null
     const row: EventRow = {
-      ...e,
+      ...event,
+      room_id: roomId,
       id: randomUUID(),
       seq: ++this.seq,
       undone: false,
@@ -64,17 +70,25 @@ export class MemoryStore implements RoomStore {
     return { ...row }
   }
 
+  async updateRoomAndMarkUndone(
+    roomId: string,
+    expectedVersion: number,
+    patch: Partial<Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to'>>,
+    eventId: string,
+  ): Promise<boolean> {
+    const e = this.events.find((x) => x.id === eventId && x.room_id === roomId)
+    if (!e) return false
+    if (!(await this.updateRoom(roomId, expectedVersion, patch))) return false
+    e.undone = true
+    return true
+  }
+
   async lastActiveEvent(roomId: string): Promise<EventRow | null> {
     for (let i = this.events.length - 1; i >= 0; i--) {
       const e = this.events[i]
       if (e.room_id === roomId && !e.undone) return { ...e }
     }
     return null
-  }
-
-  async markUndone(eventId: string): Promise<void> {
-    const e = this.events.find((x) => x.id === eventId)
-    if (e) e.undone = true
   }
 
   async clearEvents(roomId: string): Promise<void> {

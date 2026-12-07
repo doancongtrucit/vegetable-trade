@@ -82,6 +82,21 @@ async function writeRoom(
   return { ...room, ...patch, version: expectedVersion + 1 }
 }
 
+type RoomPatch = Parameters<RoomStore['updateRoom']>[2]
+
+async function writeRoomWithEvent(
+  store: RoomStore,
+  room: RoomRow,
+  patch: RoomPatch,
+  event: Parameters<RoomStore['updateRoomWithEvent']>[3],
+  expectedVersion: number = room.version,
+): Promise<RoomRow> {
+  if (!(await store.updateRoomWithEvent(room.id, expectedVersion, patch, event))) {
+    throw new GameError('CONFLICT')
+  }
+  return { ...room, ...patch, version: expectedVersion + 1 }
+}
+
 export async function createRoom(
   store: RoomStore,
 ): Promise<{ room: RoomRow; hostToken: string; pin: string }> {
@@ -144,35 +159,24 @@ export async function hostAction(
       if (action.expectedVersion !== room.version) throw new GameError('CONFLICT')
       const { prices, crashes } = applyIncrements(room.prices, increments, room.crash_to)
       const round = room.round + 1
-      const updated = await writeRoom(
+      return writeRoomWithEvent(
         store,
         room,
         { prices, round, status: round >= TOTAL_ROUNDS ? 'finished' : 'playing' },
+        { kind: 'round', before: room.prices, after: prices, increments, crashes },
         action.expectedVersion,
       )
-      await store.appendEvent({
-        room_id: room.id,
-        kind: 'round',
-        before: room.prices,
-        after: prices,
-        increments,
-        crashes,
-      })
-      return updated
     }
     case 'manual': {
       requireStatus(room, 'playing', 'finished')
       const prices = checkPrices(action.prices)
-      const updated = await writeRoom(store, room, { prices })
-      await store.appendEvent({
-        room_id: room.id,
+      return writeRoomWithEvent(store, room, { prices }, {
         kind: 'manual',
         before: room.prices,
         after: prices,
         increments: null,
         crashes: null,
       })
-      return updated
     }
     case 'undo': {
       const event = await store.lastActiveEvent(room.id)
@@ -181,9 +185,10 @@ export async function hostAction(
         event.kind === 'round'
           ? { prices: event.before, round: room.round - 1, status: 'playing' as const }
           : { prices: event.before }
-      const updated = await writeRoom(store, room, patch)
-      await store.markUndone(event.id)
-      return updated
+      if (!(await store.updateRoomAndMarkUndone(room.id, room.version, patch, event.id))) {
+        throw new GameError('CONFLICT')
+      }
+      return { ...room, ...patch, version: room.version + 1 }
     }
     case 'setCrashTo':
       if (action.value !== 0 && action.value !== 1) throw new GameError('BAD_REQUEST')
