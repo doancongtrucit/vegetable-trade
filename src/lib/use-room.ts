@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { PlayerRow, RoomRow } from '@/server/store'
+import { applyRoom, deletePlayer, upsertPlayer } from './room-state'
 import { getSupabaseBrowser } from './supabase-browser'
 
 export type RoomStatus = 'loading' | 'live' | 'reconnecting' | 'not_found'
@@ -14,6 +15,7 @@ interface State {
 }
 
 const INITIAL: State = { room: null, prevRoom: null, players: [], status: 'loading' }
+const RETRY_MS = 3000
 
 /** Realtime view of a room and its players, looked up by join code. */
 export function useRoom(code: string): State {
@@ -23,67 +25,79 @@ export function useRoom(code: string): State {
     const sb = getSupabaseBrowser()
     let cancelled = false
     let channel: ReturnType<typeof sb.channel> | null = null
-    let wasDown = false
+    let down = false // channel errored/closed
+    let catchUp = true // refetch on next SUBSCRIBED (also closes the fetch->subscribe gap)
+    let retry: ReturnType<typeof setTimeout> | undefined
+    // reset when the room code changes
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setState(INITIAL)
 
-    const applyRoom = (next: RoomRow) =>
-      setState((s) =>
-        s.room && next.version < s.room.version ? s : { ...s, prevRoom: s.room, room: next },
-      )
+    function failed() {
+      setState((s) => ({ ...s, status: 'reconnecting' }))
+      clearTimeout(retry)
+      retry = setTimeout(() => void fetchAll(), RETRY_MS)
+    }
 
-    async function fetchAll(): Promise<RoomRow | null> {
-      const { data: room } = await sb.from('rooms').select('*').eq('code', code).maybeSingle()
-      if (cancelled) return null
-      if (!room) {
-        setState((s) => ({ ...s, status: 'not_found' }))
-        return null
-      }
-      const { data: players } = await sb.from('players').select('*').eq('room_id', room.id)
-      if (cancelled) return null
+    async function fetchAll() {
+      const { data: room, error } = await sb.from('rooms').select('*').eq('code', code).maybeSingle()
+      if (cancelled) return
+      if (error) return failed()
+      if (!room) return setState((s) => ({ ...s, status: 'not_found' }))
+      const { data: players, error: pErr } = await sb
+        .from('players')
+        .select('*')
+        .eq('room_id', room.id)
+      if (cancelled) return
+      if (pErr) return failed()
       setState((s) => ({
-        room: s.room && room.version < s.room.version ? s.room : (room as RoomRow),
-        prevRoom: s.room && s.room.version !== room.version ? s.room : s.prevRoom,
+        ...applyRoom(s, room as RoomRow),
         players: (players ?? []) as PlayerRow[],
-        status: s.status === 'reconnecting' ? s.status : 'live',
+        status: down ? 'reconnecting' : 'live',
       }))
-      return room as RoomRow
+      if (!channel) subscribe(room.id)
     }
 
     function subscribe(id: string) {
+      const onPlayer = (p: { new: unknown }) =>
+        setState((s) => ({ ...s, players: upsertPlayer(s.players, p.new as PlayerRow) }))
       channel = sb
         .channel(`room:${id}`)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${id}` },
           (p) => {
-            if (p.eventType !== 'DELETE') applyRoom(p.new as RoomRow)
+            if (p.eventType !== 'DELETE') setState((s) => applyRoom(s, p.new as RoomRow))
           },
         )
         .on(
           'postgres_changes',
-          { event: '*', schema: 'public', table: 'players', filter: `room_id=eq.${id}` },
-          (p) => {
-            setState((s) => {
-              if (p.eventType === 'DELETE') {
-                const old = p.old as Partial<PlayerRow>
-                return { ...s, players: s.players.filter((x) => x.id !== old.id) }
-              }
-              const row = p.new as PlayerRow
-              const rest = s.players.filter((x) => x.id !== row.id)
-              return { ...s, players: [...rest, row] }
-            })
-          },
+          { event: 'INSERT', schema: 'public', table: 'players', filter: `room_id=eq.${id}` },
+          onPlayer,
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'players', filter: `room_id=eq.${id}` },
+          onPlayer,
+        )
+        // Realtime does not apply filters to DELETE events: match by old.room_id instead.
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'players' }, (p) =>
+          setState((s) => ({
+            ...s,
+            players: deletePlayer(s.players, p.old as Partial<PlayerRow>, id),
+          })),
         )
         .subscribe((status) => {
           if (cancelled) return
           if (status === 'SUBSCRIBED') {
-            setState((s) => ({ ...s, status: 'live' }))
-            if (wasDown) {
-              wasDown = false
+            down = false
+            setState((s) => (s.status === 'reconnecting' ? { ...s, status: 'live' } : s))
+            if (catchUp) {
+              catchUp = false
               void fetchAll()
             }
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            wasDown = true
+            down = true
+            catchUp = true
             setState((s) => ({ ...s, status: 'reconnecting' }))
           }
         })
@@ -93,14 +107,12 @@ export function useRoom(code: string): State {
       if (document.visibilityState === 'visible') void fetchAll()
     }
 
-    void fetchAll().then((room) => {
-      if (!room || cancelled) return
-      subscribe(room.id)
-    })
+    void fetchAll()
     document.addEventListener('visibilitychange', onVisible)
 
     return () => {
       cancelled = true
+      clearTimeout(retry)
       document.removeEventListener('visibilitychange', onVisible)
       if (channel) void sb.removeChannel(channel)
     }
