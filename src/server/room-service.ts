@@ -104,6 +104,7 @@ export async function createRoom(
   const pin = newPin()
   let code = newRoomCode()
   for (let i = 0; i < 20 && (await store.getRoomByCode(code)); i++) code = newRoomCode()
+  if (await store.getRoomByCode(code)) throw new GameError('CONFLICT', 'no free room code')
   const room = await store.createRoom(
     { code, status: 'setup', round: 0, prices: randomInitialPrices(), crash_to: 0 },
     { host_token_hash: hash(hostToken), pin_hash: hash(pin) },
