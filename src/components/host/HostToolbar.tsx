@@ -1,7 +1,7 @@
 import { BTN_WOOD } from '@/components/ui/styles'
 import type { RoomRow } from '@/server/store'
 
-export type HostDialogKind = 'manual' | 'players' | 'settings' | 'newGame' | 'join'
+export type HostDialogKind = 'start' | 'manual' | 'players' | 'settings' | 'newGame' | 'join'
 
 interface Props {
   status: RoomRow['status']
@@ -24,9 +24,11 @@ export function HostToolbar({ status, playerCount, pending, onUndo, onOpen }: Pr
           ↶ Hoàn tác
         </button>
       )}
-      <button type="button" className={BTN_WOOD} disabled={pending} onClick={() => onOpen('manual')}>
-        Chỉnh giá
-      </button>
+      {started && (
+        <button type="button" className={BTN_WOOD} disabled={pending} onClick={() => onOpen('manual')}>
+          Chỉnh giá
+        </button>
+      )}
       <button type="button" className={BTN_WOOD} onClick={() => onOpen('players')}>
         Người chơi ({playerCount})
       </button>
@@ -37,9 +39,6 @@ export function HostToolbar({ status, playerCount, pending, onUndo, onOpen }: Pr
         <button type="button" className={BTN_WOOD} disabled={pending} onClick={() => onOpen('newGame')}>
           Ván mới
         </button>
-      )}
-      {!started && (
-        <span className="px-2 text-base font-semibold opacity-90">Chạm rau bên dưới để đổi giá khởi đầu</span>
       )}
       <button type="button" className={`${BTN_WOOD} ml-auto`} onClick={() => onOpen('join')}>
         Tôi cũng chơi

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { BoardView } from '@/components/board/BoardView'
-import { applyIncrements, MAX_PRICE, TOTAL_ROUNDS } from '@/game/engine'
+import { applyIncrements, MAX_PRICE } from '@/game/engine'
 import { pushRound, replaceLast } from '@/game/history'
 import { VEG_IDS, type VegRecord, zeroRecord } from '@/game/vegetables'
 import type { RoomStatus } from '@/lib/use-room'
@@ -23,6 +23,8 @@ const FAKE_ROOM: RoomRow = {
     { tomato: 3, carrot: 0, cabbage: 2, corn: 5, eggplant: 3 },
     { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
   ],
+  total_rounds: 4,
+  turn_order: ['p2', 'p1', 'p3', 'p4'],
   version: 1,
   updated_at: '2026-12-07T00:00:00.000Z',
 }
@@ -71,8 +73,8 @@ export function DevBoardPreview() {
       const inc = zeroRecord()
       for (const id of VEG_IDS) inc[id] = Math.floor(Math.random() * 3)
       const { prices, crashes } = applyIncrements(s.room.prices, inc, s.room.crash_to)
-      const round = Math.min(s.room.round + 1, TOTAL_ROUNDS)
-      const status = round >= TOTAL_ROUNDS ? 'finished' : 'playing'
+      const round = Math.min(s.room.round + 1, FAKE_ROOM.total_rounds)
+      const status = round >= FAKE_ROOM.total_rounds ? 'finished' : 'playing'
       return next(s, { prices, round, status, last_crashes: crashes })
     })
 
@@ -90,7 +92,7 @@ export function DevBoardPreview() {
       return next(s, { prices: { ...s.room.prices, [id]: Math.max(0, s.room.prices[id] - 2) } })
     })
 
-  const finish = () => setState((s) => next(s, { status: 'finished', round: TOTAL_ROUNDS }))
+  const finish = () => setState((s) => next(s, { status: 'finished', round: FAKE_ROOM.total_rounds }))
   const reset = () => setState({ room: FAKE_ROOM, prevRoom: null })
 
   const btn = 'rounded-lg bg-black/60 px-3 py-1.5 text-sm font-semibold text-white hover:bg-black/80'

@@ -1,9 +1,9 @@
 import {
-  TOTAL_ROUNDS,
+  MAX_ROUNDS,
+  MIN_ROUNDS,
   applyIncrements,
   isValidIncrements,
   isValidPrices,
-  randomInitialPrices,
 } from '@/game/engine'
 import { popRound, pushRound, replaceLast } from '@/game/history'
 import { zeroRecord, type VegRecord } from '@/game/vegetables'
@@ -51,28 +51,37 @@ function findPlayer(s: FakeRoomState, id: string): PlayerRow {
 export function fakeHostAction(
   s: FakeRoomState,
   action: HostAction,
-  rng: () => number = Math.random,
 ): FakeRoomState {
   if (!s.hostValid) fail('FORBIDDEN')
   const { room } = s
   switch (action.type) {
-    case 'reroll':
+    case 'start': {
       need(room, 'setup')
-      return bump(s, { prices: randomInitialPrices(rng) })
-    case 'setPrices':
-      need(room, 'setup')
-      if (!isValidPrices(action.prices)) fail('BAD_REQUEST')
-      return bump(s, { prices: action.prices })
-    case 'start':
-      need(room, 'setup')
-      return bump(s, { status: 'playing', history: [room.prices] })
+      const { totalRounds, turnOrder } = action
+      if (!Number.isInteger(totalRounds) || totalRounds < MIN_ROUNDS || totalRounds > MAX_ROUNDS) {
+        fail('BAD_REQUEST')
+      }
+      const known = new Set(s.players.map((p) => p.id))
+      if (new Set(turnOrder).size !== turnOrder.length || turnOrder.some((id) => !known.has(id))) {
+        fail('BAD_REQUEST')
+      }
+      const prices = zeroRecord()
+      return bump(s, {
+        status: 'playing',
+        round: 0,
+        prices,
+        history: [prices],
+        total_rounds: totalRounds,
+        turn_order: [...turnOrder],
+      })
+    }
     case 'confirmRound': {
       need(room, 'playing')
       if (!isValidIncrements(action.increments)) fail('BAD_REQUEST')
       if (action.expectedVersion !== room.version) fail('CONFLICT')
       const { prices, crashes } = applyIncrements(room.prices, action.increments, room.crash_to)
       const round = room.round + 1
-      const status = round >= TOTAL_ROUNDS ? 'finished' : 'playing'
+      const status = round >= room.total_rounds ? 'finished' : 'playing'
       const history = pushRound(room.history, room.prices, prices)
       const next = bump(s, { prices, round, status, last_crashes: crashes, history })
       return { ...next, undoStack: [...s.undoStack, { kind: 'round', before: room.prices }] }
@@ -103,7 +112,7 @@ export function fakeHostAction(
       return bump(s, { crash_to: action.value })
     case 'newGame':
       return {
-        ...bump(s, { status: 'setup', round: 0, prices: zeroRecord(), history: [] }),
+        ...bump(s, { status: 'setup', round: 0, prices: zeroRecord(), history: [], turn_order: [] }),
         undoStack: [],
         players: s.players.map((p) => ({ ...p, counts: zeroRecord() })),
       }

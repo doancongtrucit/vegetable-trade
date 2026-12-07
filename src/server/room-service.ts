@@ -1,9 +1,10 @@
 import {
+  MAX_ROUNDS,
+  MIN_ROUNDS,
   TOTAL_ROUNDS,
   applyIncrements,
   isValidIncrements,
   isValidPrices,
-  randomInitialPrices,
   type CrashTo,
 } from '@/game/engine'
 import { popRound, pushRound, replaceLast } from '@/game/history'
@@ -13,9 +14,8 @@ import type { PlayerRow, RoomRow, RoomStatus, RoomStore } from './store'
 import { hash, newPin, newRoomCode, newToken } from './tokens'
 
 export type HostAction =
-  | { type: 'reroll' }
-  | { type: 'setPrices'; prices: VegRecord }
-  | { type: 'start' }
+  /** Every game starts at price 0; the host picks the rounds and the first-player order. */
+  | { type: 'start'; totalRounds: number; turnOrder: string[] }
   | { type: 'confirmRound'; increments: VegRecord; expectedVersion: number }
   | { type: 'manual'; prices: VegRecord }
   | { type: 'undo' }
@@ -55,6 +55,26 @@ function checkCounts(x: unknown): VegRecord {
     })
   if (!ok) throw new GameError('BAD_REQUEST', 'invalid counts')
   return pick(x as VegRecord)
+}
+
+function checkTotalRounds(x: unknown): number {
+  if (typeof x !== 'number' || !Number.isInteger(x) || x < MIN_ROUNDS || x > MAX_ROUNDS) {
+    throw new GameError('BAD_REQUEST', 'invalid number of rounds')
+  }
+  return x
+}
+
+/** Distinct ids of players in this room (may be empty: nobody joined yet). */
+async function checkTurnOrder(store: RoomStore, room: RoomRow, x: unknown): Promise<string[]> {
+  if (!Array.isArray(x) || x.some((id) => typeof id !== 'string')) {
+    throw new GameError('BAD_REQUEST', 'invalid turn order')
+  }
+  const ids = x as string[]
+  const known = new Set((await store.listPlayers(room.id)).map((p) => p.id))
+  if (new Set(ids).size !== ids.length || ids.some((id) => !known.has(id))) {
+    throw new GameError('BAD_REQUEST', 'invalid turn order')
+  }
+  return ids
 }
 
 function checkName(x: unknown): string {
@@ -118,6 +138,8 @@ export async function createRoom(
       crash_to: 0,
       last_crashes: null,
       history: [],
+      total_rounds: TOTAL_ROUNDS,
+      turn_order: [],
     },
     { host_token_hash: hash(hostToken), pin_hash: hash(pin) },
   )
@@ -156,16 +178,20 @@ export async function hostAction(
   }
 
   switch (action.type) {
-    case 'reroll':
+    case 'start': {
       requireStatus(room, 'setup')
-      return writeRoom(store, room, { prices: randomInitialPrices() })
-    case 'setPrices': {
-      requireStatus(room, 'setup')
-      return writeRoom(store, room, { prices: checkPrices(action.prices) })
+      const total_rounds = checkTotalRounds(action.totalRounds)
+      const turn_order = await checkTurnOrder(store, room, action.turnOrder)
+      const prices = zeroRecord()
+      return writeRoom(store, room, {
+        status: 'playing',
+        round: 0,
+        prices,
+        history: [prices],
+        total_rounds,
+        turn_order,
+      })
     }
-    case 'start':
-      requireStatus(room, 'setup')
-      return writeRoom(store, room, { status: 'playing', history: [room.prices] })
     case 'confirmRound': {
       requireStatus(room, 'playing')
       const increments = checkIncrements(action.increments)
@@ -178,7 +204,7 @@ export async function hostAction(
         {
           prices,
           round,
-          status: round >= TOTAL_ROUNDS ? 'finished' : 'playing',
+          status: round >= room.total_rounds ? 'finished' : 'playing',
           last_crashes: crashes,
           history: pushRound(room.history ?? [], room.prices, prices),
         },
@@ -234,6 +260,7 @@ export async function hostAction(
         prices,
         last_crashes: null,
         history: [],
+        turn_order: [],
         version: room.version + 1,
       }
     }

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { JoinForm } from '@/components/player/JoinForm'
 import { PhoneView } from '@/components/player/PhoneView'
-import { applyIncrements, MAX_PRICE, TOTAL_ROUNDS } from '@/game/engine'
+import { applyIncrements, MAX_PRICE } from '@/game/engine'
 import { pushRound, replaceLast } from '@/game/history'
 import { VEG_IDS, type VegRecord, zeroRecord } from '@/game/vegetables'
 import type { PlayerRow, RoomRow } from '@/server/store'
@@ -24,6 +24,8 @@ const FAKE_ROOM: RoomRow = {
     { tomato: 3, carrot: 0, cabbage: 2, corn: 5, eggplant: 3 },
     { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 },
   ],
+  total_rounds: 4,
+  turn_order: ['p2', 'p1', 'p3', 'p4'],
   version: 1,
   updated_at: UPDATED,
 }
@@ -71,8 +73,8 @@ export function DevPhonePreview() {
       const inc = zeroRecord()
       for (const id of VEG_IDS) inc[id] = Math.floor(Math.random() * 3)
       const { prices, crashes } = applyIncrements(s.room.prices, inc, s.room.crash_to)
-      const r = Math.min(s.room.round + 1, TOTAL_ROUNDS)
-      const status = r >= TOTAL_ROUNDS ? 'finished' : 'playing'
+      const r = Math.min(s.room.round + 1, FAKE_ROOM.total_rounds)
+      const status = r >= FAKE_ROOM.total_rounds ? 'finished' : 'playing'
       return next(s, { prices, round: r, status, last_crashes: crashes })
     })
   const crash = () =>
@@ -82,7 +84,7 @@ export function DevPhonePreview() {
       const { prices, crashes } = applyIncrements(s.room.prices, inc, s.room.crash_to)
       return next(s, { prices, round: s.room.round + 1, status: 'playing', last_crashes: crashes })
     })
-  const finish = () => setState((s) => next(s, { status: 'finished', round: TOTAL_ROUNDS }))
+  const finish = () => setState((s) => next(s, { status: 'finished', round: FAKE_ROOM.total_rounds }))
   const reset = () => {
     setState({ room: FAKE_ROOM, prevRoom: null })
     setCounts(ME.counts)

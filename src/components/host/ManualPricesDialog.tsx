@@ -17,17 +17,13 @@ interface Props {
   onClose: () => void
 }
 
-/** Set any price by hand. In setup this edits the start; later it is an undoable event. */
+/** Set any price by hand during or after the game (an undoable event). */
 export function ManualPricesDialog({ room, pending, run, onClose }: Props) {
   const [draft, setDraft] = useState<VegRecord>(room.prices)
   const changed = VEG_IDS.some((id) => draft[id] !== room.prices[id])
 
   async function save() {
-    const action: HostAction =
-      room.status === 'setup'
-        ? { type: 'setPrices', prices: draft }
-        : { type: 'manual', prices: draft }
-    if ((await run(action)) === null) onClose()
+    if ((await run({ type: 'manual', prices: draft })) === null) onClose()
   }
 
   return (

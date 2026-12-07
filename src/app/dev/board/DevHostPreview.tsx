@@ -29,6 +29,8 @@ const INITIAL: FakeRoomState = {
     crash_to: 0,
     last_crashes: null,
     history: [],
+    total_rounds: 6,
+    turn_order: [],
     version: 1,
     updated_at: NOW,
   },

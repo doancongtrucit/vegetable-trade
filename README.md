@@ -8,7 +8,7 @@ Công nghệ: Next.js + Tailwind CSS + Motion + Supabase (Postgres + Realtime).
 
 1. **Tạo project Supabase** (gói miễn phí là đủ) tại supabase.com.
 2. **Tạo bảng**: mở **SQL Editor** của project, dán toàn bộ nội dung file `supabase/migrations/0001_init.sql` rồi bấm **Run**.
-   Sau đó làm tương tự với `supabase/migrations/0002_price_history.sql` (lịch sử giá cho biểu đồ). Chạy lần lượt theo số thứ tự; chạy lại nhiều lần cũng không sao.
+   Sau đó làm tương tự với `supabase/migrations/0002_price_history.sql` (lịch sử giá cho biểu đồ) và `0003_rounds_and_turns.sql` (số vòng, thứ tự đi trước). Chạy lần lượt theo số thứ tự; chạy lại nhiều lần cũng không sao.
    File SQL chỉ cần chạy **một lần** cho mỗi project (chạy lại cũng không hỏng gì).
 3. **Biến môi trường**: sao chép `.env.example` thành `.env.local` và điền 3 giá trị lấy ở *Project Settings → API* (hoặc *API Keys*):
 

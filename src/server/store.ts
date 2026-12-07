@@ -14,9 +14,21 @@ export interface RoomRow {
   last_crashes: VegRecord | null
   /** Prices at the start and after each round (see game/history.ts); [] during setup. */
   history: VegRecord[]
+  /** Number of rounds of this game, chosen at start (normally one per player). */
+  total_rounds: number
+  /** Player ids in first-player order: round r is led by turn_order[(r - 1) % length]. */
+  turn_order: string[]
   version: number
   updated_at: string
 }
+
+/** Fields a room write may change. */
+export type RoomPatch = Partial<
+  Pick<
+    RoomRow,
+    'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history' | 'total_rounds' | 'turn_order'
+  >
+>
 
 export interface RoomSecrets {
   room_id: string
@@ -57,31 +69,25 @@ export interface RoomStore {
   updateRoom(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<
-      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
-    >,
+    patch: RoomPatch,
   ): Promise<boolean>
   /** Atomic: version-checked room write + event append. Returns null on version mismatch (nothing written). */
   updateRoomWithEvent(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<
-      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
-    >,
+    patch: RoomPatch,
     event: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone' | 'room_id'>,
   ): Promise<EventRow | null>
   /** Atomic: version-checked room write + mark event undone. False on version mismatch (nothing written). */
   updateRoomAndMarkUndone(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<
-      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
-    >,
+    patch: RoomPatch,
     eventId: string,
   ): Promise<boolean>
   lastActiveEvent(roomId: string): Promise<EventRow | null>
   /**
-   * Atomic new game: version-checked reset to setup / round 0 / `prices` (last_crashes null, history []),
+   * Atomic new game: version-checked reset to setup / round 0 / `prices` (last_crashes null, history [], turn_order []),
    * delete the room's events and zero every player's counts. False on version mismatch.
    */
   newGame(roomId: string, expectedVersion: number, prices: VegRecord): Promise<boolean>

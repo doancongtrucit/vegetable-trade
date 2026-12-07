@@ -8,6 +8,7 @@ import {
   hostAction,
   joinAsPlayer,
   updateOwnPlayer,
+  type HostAction,
 } from '@/server/room-service'
 import type { VegRecord } from '@/game/vegetables'
 
@@ -42,9 +43,14 @@ beforeEach(async () => {
   pin = r.pin
 })
 
+const START: HostAction = { type: 'start', totalRounds: 6, turnOrder: [] }
+
+/** Started game whose prices were moved (directly in the store) to 4,0,1,2,3. */
 async function started() {
-  await hostAction(store, roomCode, token, { type: 'setPrices', prices: rec(4, 0, 1, 2, 3) })
-  return hostAction(store, roomCode, token, { type: 'start' })
+  const r = await hostAction(store, roomCode, token, START)
+  const prices = rec(4, 0, 1, 2, 3)
+  await store.updateRoom(r.id, r.version, { prices, history: [prices] })
+  return (await store.getRoomByCode(roomCode))!
 }
 
 describe('errors', () => {
@@ -78,28 +84,58 @@ describe('createRoom / claimHost', () => {
     expect(await code(claimHost(store, 'RAU-xxxx', pin))).toBe('NOT_FOUND')
     const { hostToken } = await claimHost(store, roomCode, pin)
     expect(hostToken).not.toBe(token)
-    await hostAction(store, roomCode, hostToken, { type: 'reroll' })
-    expect(await code(hostAction(store, roomCode, token, { type: 'reroll' }))).toBe('FORBIDDEN')
+    await hostAction(store, roomCode, hostToken, { type: 'setCrashTo', value: 1 })
+    expect(await code(hostAction(store, roomCode, token, { type: 'setCrashTo', value: 0 }))).toBe(
+      'FORBIDDEN',
+    )
   })
 
   it('hostAction unknown room -> NOT_FOUND', async () => {
-    expect(await code(hostAction(store, 'RAU-xxxx', token, { type: 'reroll' }))).toBe('NOT_FOUND')
+    expect(await code(hostAction(store, 'RAU-xxxx', token, { type: 'undo' }))).toBe('NOT_FOUND')
   })
 })
 
 describe('setup actions', () => {
-  it('setPrices validates and normalizes; reroll/start only in setup', async () => {
-    expect(
-      await code(hostAction(store, roomCode, token, { type: 'setPrices', prices: rec(6) })),
-    ).toBe('BAD_REQUEST')
+  it('start: prices 0, chosen rounds and turn order; only once', async () => {
+    const { player: a } = await joinAsPlayer(store, roomCode, 'An')
+    const { player: b } = await joinAsPlayer(store, roomCode, 'Bình')
     const room = await hostAction(store, roomCode, token, {
-      type: 'setPrices',
-      prices: { ...rec(1, 2, 3, 4, 0), extra: 9 } as VegRecord,
+      type: 'start',
+      totalRounds: 2,
+      turnOrder: [b.id, a.id],
     })
-    expect(room.prices).toEqual(rec(1, 2, 3, 4, 0))
-    await hostAction(store, roomCode, token, { type: 'start' })
-    expect(await code(hostAction(store, roomCode, token, { type: 'reroll' }))).toBe('WRONG_STATUS')
-    expect(await code(hostAction(store, roomCode, token, { type: 'start' }))).toBe('WRONG_STATUS')
+    expect(room).toMatchObject({ status: 'playing', round: 0, prices: rec(), total_rounds: 2 })
+    expect(room.turn_order).toEqual([b.id, a.id])
+    expect(await store.getRoomByCode(roomCode)).toMatchObject({
+      total_rounds: 2,
+      turn_order: [b.id, a.id],
+      history: [rec()],
+    })
+    expect(await code(hostAction(store, roomCode, token, START))).toBe('WRONG_STATUS')
+  })
+
+  it('start validates the number of rounds and the turn order', async () => {
+    const { player } = await joinAsPlayer(store, roomCode, 'An')
+    const bad = async (totalRounds: number, turnOrder: string[]) =>
+      code(hostAction(store, roomCode, token, { type: 'start', totalRounds, turnOrder }))
+    expect(await bad(1, [])).toBe('BAD_REQUEST')
+    expect(await bad(11, [])).toBe('BAD_REQUEST')
+    expect(await bad(2.5, [])).toBe('BAD_REQUEST')
+    expect(await bad(3, ['someone-else'])).toBe('BAD_REQUEST')
+    expect(await bad(3, [player.id, player.id])).toBe('BAD_REQUEST')
+    expect((await store.getRoomByCode(roomCode))!.status).toBe('setup')
+  })
+
+  it('the game finishes after the chosen number of rounds', async () => {
+    let room = await hostAction(store, roomCode, token, { type: 'start', totalRounds: 2, turnOrder: [] })
+    for (let i = 0; i < 2; i++) {
+      room = await hostAction(store, roomCode, token, {
+        type: 'confirmRound',
+        increments: rec(),
+        expectedVersion: room.version,
+      })
+    }
+    expect(room).toMatchObject({ status: 'finished', round: 2 })
   })
 
   it('setCrashTo validates', async () => {

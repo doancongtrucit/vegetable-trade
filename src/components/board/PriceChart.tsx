@@ -1,24 +1,24 @@
 'use client'
 
-import { MAX_PRICE, TOTAL_ROUNDS } from '@/game/engine'
+import { MAX_PRICE } from '@/game/engine'
 import { VEG_IDS, VEGETABLES, type VegRecord } from '@/game/vegetables'
 import { TONE_COLOR_DARK } from '@/lib/market'
 
 const W = 280
 const H = 150
 const PAD = { left: 22, right: 10, top: 10, bottom: 20 }
-const X_STEP = (W - PAD.left - PAD.right) / TOTAL_ROUNDS
 const Y_STEP = (H - PAD.top - PAD.bottom) / MAX_PRICE
 /** Equal prices would hide each other: nudge each line a little. */
 const NUDGE = 1.8
 
-const x = (round: number) => PAD.left + round * X_STEP
 const y = (price: number, idx: number) =>
   PAD.top + (MAX_PRICE - price) * Y_STEP + (idx - (VEG_IDS.length - 1) / 2) * NUDGE
 
 /** Line chart of every vegetable's price per round (start = "BĐ"), stock-terminal style. */
-export function PriceChart({ series }: { series: VegRecord[] }) {
+export function PriceChart({ series, totalRounds }: { series: VegRecord[]; totalRounds: number }) {
   const last = series.length - 1
+  const xStep = (W - PAD.left - PAD.right) / totalRounds
+  const x = (round: number) => PAD.left + round * xStep
   return (
     <figure className="market-panel px-2 pt-2 pb-1.5" aria-label="Biểu đồ giá theo vòng">
       <figcaption className="flex items-center justify-between px-1 pb-1 text-sm font-bold">
@@ -61,7 +61,7 @@ export function PriceChart({ series }: { series: VegRecord[] }) {
             </text>
           </g>
         ))}
-        {Array.from({ length: TOTAL_ROUNDS + 1 }, (_, r) => (
+        {Array.from({ length: totalRounds + 1 }, (_, r) => (
           <text
             key={r}
             x={x(r)}

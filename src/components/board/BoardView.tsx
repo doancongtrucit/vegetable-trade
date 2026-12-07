@@ -6,6 +6,7 @@ import { Leaderboard } from '@/components/Leaderboard'
 import type { VegId } from '@/game/vegetables'
 import { priceSeries, referencePrices } from '@/lib/market'
 import { crashedVegs } from '@/lib/price-diff'
+import { roundSlots } from '@/lib/turns'
 import type { RoomStatus } from '@/lib/use-room'
 import type { PlayerRow, RoomRow } from '@/server/store'
 import { ConnectionDot } from './ConnectionDot'
@@ -13,6 +14,7 @@ import { JoinQr } from './JoinQr'
 import { PriceChart } from './PriceChart'
 import { PriceTrack } from './PriceTrack'
 import { RoundBadge } from './RoundBadge'
+import { RoundTrack } from './RoundTrack'
 import { Ticker } from './Ticker'
 
 export interface BoardViewProps {
@@ -58,18 +60,26 @@ export function BoardView({
   // Crashes the server recorded for a round that just advanced; undo / manual edits just slide.
   const crashed = crashedVegs(prevRoom, room)
   const reference = referencePrices(room)
+  const slots = roundSlots(room, players)
 
   return (
     <main className="wood-table flex h-dvh min-h-0 flex-none flex-col gap-3 overflow-hidden p-4">
       <header className="flex shrink-0 items-center gap-4">
         <h1
-          className="font-display flex-1 text-[34px] leading-none font-extrabold text-paper"
+          className={`font-display leading-none font-extrabold text-paper ${
+            slots.length > 0 ? 'w-[150px] shrink-0 text-[28px]' : 'flex-1 text-[34px]'
+          }`}
           style={{ textShadow: '0 3px 0 rgb(40 20 5 / 0.6)' }}
         >
           Thương Vụ Rau Củ
         </h1>
-        <RoundBadge status={room.status} round={room.round} />
-        <div className="flex flex-1 justify-end">
+        <RoundBadge status={room.status} round={room.round} total={room.total_rounds} />
+        {slots.length > 0 && (
+          <div className="min-w-0 flex-[3]">
+            <RoundTrack slots={slots} reduced={reduced} />
+          </div>
+        )}
+        <div className={`flex justify-end ${slots.length > 0 ? '' : 'flex-1'}`}>
           <ConnectionDot status={status} />
         </div>
       </header>
@@ -91,7 +101,7 @@ export function BoardView({
         <aside className="flex min-h-0 w-[300px] shrink-0 flex-col gap-3">
           <div className="flex shrink-0 flex-col gap-3">
             <JoinQr code={code} />
-            <PriceChart series={priceSeries(room)} />
+            <PriceChart series={priceSeries(room)} totalRounds={room.total_rounds} />
           </div>
           <div className="flex min-h-0 flex-1 flex-col">
             <Leaderboard

@@ -1,5 +1,5 @@
 import { MAX_PRICE } from '@/game/engine'
-import type { VegId, VegRecord } from '@/game/vegetables'
+import type { VegId } from '@/game/vegetables'
 import type { HostAction } from '@/server/room-service'
 import type { RoomRow } from '@/server/store'
 
@@ -13,24 +13,19 @@ export const MSG_STALE = 'Giá vừa được cập nhật, kiểm tra lại'
 export const MSG_NOTHING_TO_UNDO = 'Không còn gì để hoàn tác'
 export const MSG_LOST_HOST = 'Bạn đã mất quyền Host'
 
-/** Setup tap: next price for one vegetable, wrapping MAX_PRICE -> 0 (always valid). */
-export function cyclePrice(prices: VegRecord, id: VegId): VegRecord {
-  return { ...prices, [id]: prices[id] >= MAX_PRICE ? 0 : prices[id] + 1 }
-}
-
 /**
- * Drag & drop on the price track: in setup it sets the starting price, during or after the
- * game it is a manual (undoable) price edit. Null when nothing changes.
+ * Drag & drop on the price track: a manual (undoable) price edit during or after the game.
+ * Null when nothing changes, and in setup (every game starts at price 0).
  */
 export function moveVegAction(
   room: Pick<RoomRow, 'status' | 'prices'>,
   id: VegId,
   level: number,
 ): HostAction | null {
+  if (room.status === 'setup') return null
   if (!Number.isInteger(level) || level < 0 || level > MAX_PRICE) return null
   if (room.prices[id] === level) return null
-  const prices = { ...room.prices, [id]: level }
-  return room.status === 'setup' ? { type: 'setPrices', prices } : { type: 'manual', prices }
+  return { type: 'manual', prices: { ...room.prices, [id]: level } }
 }
 
 /** Stepper arithmetic clamped to [min, max]. */

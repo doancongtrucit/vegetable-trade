@@ -1,21 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_PRICE } from '@/game/engine'
-import { cyclePrice, errorCode, hostErrorMessage, moveVegAction, stepValue } from '@/lib/host-ui'
-
-const prices = { tomato: 4, carrot: 1, cabbage: 3, corn: 0, eggplant: 2 }
-
-describe('cyclePrice', () => {
-  it('bumps one vegetable by 1 and leaves the others', () => {
-    expect(cyclePrice(prices, 'carrot')).toEqual({ ...prices, carrot: 2 })
-  })
-  it('wraps from MAX_PRICE back to 0', () => {
-    expect(cyclePrice({ ...prices, tomato: MAX_PRICE }, 'tomato').tomato).toBe(0)
-  })
-  it('does not mutate the input', () => {
-    cyclePrice(prices, 'tomato')
-    expect(prices.tomato).toBe(4)
-  })
-})
+import { errorCode, hostErrorMessage, moveVegAction, stepValue } from '@/lib/host-ui'
 
 describe('stepValue', () => {
   it('clamps within [min, max]', () => {
@@ -51,11 +35,8 @@ describe('hostErrorMessage', () => {
 describe('moveVegAction (drag & drop on the track)', () => {
   const prices = { tomato: 1, carrot: 2, cabbage: 3, corn: 4, eggplant: 5 }
 
-  it('sets the starting price during setup', () => {
-    expect(moveVegAction({ status: 'setup', prices }, 'corn', 0)).toEqual({
-      type: 'setPrices',
-      prices: { ...prices, corn: 0 },
-    })
+  it('does nothing during setup: every game starts at price 0', () => {
+    expect(moveVegAction({ status: 'setup', prices }, 'corn', 0)).toBeNull()
   })
 
   it('is a manual edit while playing or finished', () => {

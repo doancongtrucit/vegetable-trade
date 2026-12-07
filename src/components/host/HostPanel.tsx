@@ -14,6 +14,7 @@ import { ManualPricesDialog } from './ManualPricesDialog'
 import { PlayersDialog } from './PlayersDialog'
 import { SettingsDialog } from './SettingsDialog'
 import { SetupPanel } from './SetupPanel'
+import { StartDialog } from './StartDialog'
 import type { HostRunner } from './use-host-runner'
 
 interface Props {
@@ -64,7 +65,13 @@ export function HostPanel({ code, room, players, backend, runner }: Props) {
         onOpen={setDialog}
       />
 
-      {room.status === 'setup' && <SetupPanel prices={room.prices} pending={pending} run={run} />}
+      {room.status === 'setup' && (
+        <SetupPanel
+          playerCount={players.length}
+          pending={pending}
+          onStart={() => setDialog('start')}
+        />
+      )}
       {room.status === 'playing' && (
         <IncrementPad
           prices={room.prices}
@@ -82,6 +89,9 @@ export function HostPanel({ code, room, players, backend, runner }: Props) {
         </p>
       )}
 
+      {dialog === 'start' && (
+        <StartDialog players={players} pending={pending} run={run} onClose={close} />
+      )}
       {dialog === 'manual' && (
         <ManualPricesDialog room={room} pending={pending} run={run} onClose={close} />
       )}

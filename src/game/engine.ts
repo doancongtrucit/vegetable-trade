@@ -2,7 +2,11 @@ import { VEG_IDS, type VegRecord, zeroRecord } from '@/game/vegetables'
 
 export const MIN_PRICE = 0
 export const MAX_PRICE = 5
+/** Default number of rounds (a room created before the start dialog existed). */
 export const TOTAL_ROUNDS = 6
+/** The host picks the number of rounds at start; normally one per player. */
+export const MIN_ROUNDS = 2
+export const MAX_ROUNDS = 10
 export const MAX_INCREMENT = 10
 
 export type CrashTo = 0 | 1

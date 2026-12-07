@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { zeroRecord, type VegRecord } from '@/game/vegetables'
-import type { EventRow, PlayerRow, RoomRow, RoomSecrets, RoomStore } from './store'
+import type { EventRow, PlayerRow, RoomPatch, RoomRow, RoomSecrets, RoomStore } from './store'
 
 const now = () => new Date().toISOString()
 
@@ -42,9 +42,7 @@ export class MemoryStore implements RoomStore {
   async updateRoom(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<
-      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
-    >,
+    patch: RoomPatch,
   ): Promise<boolean> {
     const r = this.rooms.get(roomId)
     if (!r || r.version !== expectedVersion) return false
@@ -56,9 +54,7 @@ export class MemoryStore implements RoomStore {
   async updateRoomWithEvent(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<
-      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
-    >,
+    patch: RoomPatch,
     event: Omit<EventRow, 'id' | 'seq' | 'created_at' | 'undone' | 'room_id'>,
   ): Promise<EventRow | null> {
     if (!(await this.updateRoom(roomId, expectedVersion, patch))) return null
@@ -77,9 +73,7 @@ export class MemoryStore implements RoomStore {
   async updateRoomAndMarkUndone(
     roomId: string,
     expectedVersion: number,
-    patch: Partial<
-      Pick<RoomRow, 'status' | 'round' | 'prices' | 'crash_to' | 'last_crashes' | 'history'>
-    >,
+    patch: RoomPatch,
     eventId: string,
   ): Promise<boolean> {
     const e = this.events.find((x) => x.id === eventId && x.room_id === roomId)
@@ -104,6 +98,7 @@ export class MemoryStore implements RoomStore {
       prices: { ...prices },
       last_crashes: null,
       history: [],
+      turn_order: [],
     }
     if (!(await this.updateRoom(roomId, expectedVersion, patch))) return false
     this.events = this.events.filter((e) => e.room_id !== roomId)

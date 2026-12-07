@@ -12,6 +12,7 @@ import type { PlayerRow, RoomRow } from '@/server/store'
 import { CountsEditor } from './CountsEditor'
 import { MiniPriceList } from './MiniPriceList'
 import { Podium } from './Podium'
+import { TurnCard } from './TurnCard'
 import { ScoreCard } from './ScoreCard'
 
 export interface PhoneMe {
@@ -85,10 +86,11 @@ export function PhoneView({ code, room, prevRoom, players, status, me, join }: P
           className="paper-card font-display px-3 pt-1.5 pb-0.5 text-xl leading-tight font-extrabold text-ink"
           aria-live="polite"
         >
-          {roundLabel(room.status, room.round)}
+          {roundLabel(room.status, room.round, room.total_rounds)}
         </span>
       </header>
 
+      <TurnCard room={room} players={all} meId={me?.row.id ?? null} />
       <MiniPriceList room={room} prevRoom={prevRoom} />
 
       {me && mine ? (
